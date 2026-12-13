@@ -301,19 +301,51 @@
     };
   }
 
+  // Both builds can import individual handbook PDFs by course code.
+  function mountHandbooks() {
+    const field = document.querySelector(".study-root");
+    const save = byId("study-root-save");
+    if (!field || !save || !window.PlannerHandbookFiles) return;
+    if (window.PLANNER_WEB) { field.hidden = true; save.hidden = true; }
+    const input = el("input");
+    input.type = "file"; input.accept = ".pdf,application/pdf"; input.multiple = true; input.hidden = true;
+    const add = button("Add handbook PDFs", () => input.click());
+    add.id = "study-handbooks";
+    add.title = "Pick handbook PDFs named by course, like EEE205.pdf. They stay on this device.";
+    input.addEventListener("change", async () => {
+      const files = [...input.files];
+      input.value = "";
+      if (!files.length) return;
+      try {
+        const saved = await window.PlannerHandbookFiles.add(files);
+        handbookCache = { key: "", data: null };
+        sectionPages.clear();
+        const all = await window.PlannerHandbookFiles.list();
+        setStatus(saved.length
+          ? "Added " + saved.join(", ") + ". Handbooks on this device: " + all.join(", ") + "."
+          : "Name each file by its course code, like EEE205.pdf, then add it again.");
+      } catch (error) { setStatus(String(error?.message || error)); }
+    });
+    save.after(add, input);
+  }
+
   // ── Handbook text (PDF.js, loaded on demand) ──
   const sectionPages = new Map();
 
-  // A configured handbook takes precedence over the bundled copy.
+  // An imported or configured handbook takes precedence over the bundled copy.
   // ("<term folder>\\2-2 Handbooks\\EEE205.pdf"); the last one read is kept in memory.
   let handbookCache = { key: "", data: null };
   async function handbookData(code) {
-    const root = rootFor(termOf(code));
-    if (!invoke || !root) return null;
+    const root = window.PLANNER_WEB ? "" : rootFor(termOf(code));
     const key = root + "|" + code;
     if (handbookCache.key !== key) {
       let bytes = null;
-      try { bytes = await invoke("study_handbook", { root, course: code }); } catch { bytes = null; }
+      try {
+        bytes = await window.PlannerHandbookFiles?.read(code);
+      } catch { /* a configured folder or bundled handbook may still be available */ }
+      if (!bytes && invoke && root) {
+        try { bytes = await invoke("study_handbook", { root, course: code }); } catch { /* missing folder handbook */ }
+      }
       handbookCache = { key, data: bytes ? new Uint8Array(bytes) : null };
     }
     // PDF.js takes ownership of the buffer it is given, so hand it a copy.
@@ -324,7 +356,9 @@
     if (topic.noText) return { text: "", note: "This section is mostly page images and tables, so the tutor gets no handbook text. Describe the figure or table you are working from." };
     const data = await handbookData(code);
     const bundled = window.BUET_HANDBOOKS?.[termOf(code)]?.[code]?.file;
-    if (!data && !bundled) return { text: "", note: "The handbook was not found. Set this term's study folder (the one holding its Handbooks folder) so the tutor can read it." };
+    if (!data && !bundled) return { text: "", note: window.PLANNER_WEB
+      ? "No handbook PDF for this course yet. Press Add handbook PDFs and pick a file named like " + code.replace(/\s+/g, "") + ".pdf so the tutor can read it."
+      : "Add the course PDF with Add handbook PDFs or set this term's study folder so the tutor can read it." };
     const asset = path => new URL("vendor/pdfjs/" + path, location.href).href;
     const pdfjs = await import(asset("pdf.min.mjs"));
     if (!pdfjs.GlobalWorkerOptions.workerSrc) pdfjs.GlobalWorkerOptions.workerSrc = asset("pdf.worker.min.mjs");
@@ -402,7 +436,7 @@
 
   async function readingFiles(code) {
     const root = rootFor(termOf(code));
-    if (!invoke || !root) return null;
+    if (!invoke || !root || window.PLANNER_WEB) return null;
     if (readingCache.root === root && readingCache.course === code) return readingCache.files;
     let files = null;
     try { files = await invoke("study_reading_list", { root, course: code }); }
@@ -605,6 +639,7 @@
       setStatus("");
       void render();
     });
+    mountHandbooks();
     byId("study-root-save").addEventListener("click", () => {
       if (setRoot(byId("study-root").value)) { clearReading(); setStatus("Folder saved for " + termLabel(currentTerm()) + "."); void render(); }
     });

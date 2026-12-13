@@ -92,6 +92,26 @@ test("a failed save keeps the data pending", async () => {
   assert.equal(S.getItem("bsd_a_v1"), "1");
 });
 
+test("sync replacement saves a single desktop snapshot and mirrors deletions", async () => {
+  const { S, ls, saves } = store({
+    bootData: { status: "ok", rev: 5, data: { bsd_old: "remove", bsd_section_v1: "local" } },
+  });
+  await S.replaceSnapshot({ bsd_new: "remote", bsd_section_v1: "ignored" }, new Set(["bsd_section_v1"]));
+  assert.deepEqual(saves.map(x => [x.rev, x.data]), [[6, { bsd_section_v1: "local", bsd_new: "remote" }]]);
+  assert.equal(ls.getItem("bsd_old"), null);
+  assert.equal(ls.getItem("bsd_store_rev"), "6");
+  assert.equal(S.status().pending, false);
+});
+
+test("sync replacement retains the local snapshot when desktop storage fails", async () => {
+  const { S, ls } = store({
+    bootData: { status: "ok", rev: 3, data: { bsd_original: "local" } }, failSave: true,
+  });
+  await assert.rejects(S.replaceSnapshot({ bsd_original: "remote" }, new Set()), /could not be saved/);
+  assert.equal(S.getItem("bsd_original"), "local");
+  assert.equal(ls.getItem("bsd_original"), "local");
+});
+
 test("recovery notice names the backup when the backup is used", async () => {
   const { S } = store({ bootData: { status: "recovered", rev: 3, data: { bsd_x_v1: "b" },
     source: "C:\\d\\planner-data.prev.json", aside: "C:\\d\\planner-data.corrupt-1.json" } });

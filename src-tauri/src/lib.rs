@@ -5,12 +5,16 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::Manager;
 
 #[cfg(windows)]
+mod account;
+#[cfg(windows)]
 mod assistant;
 #[cfg(windows)]
 mod learn;
 #[cfg(windows)]
 mod learn_cli;
 
+#[cfg(windows)]
+mod section;
 mod storage;
 #[cfg(windows)]
 mod study;
@@ -266,11 +270,11 @@ pub fn run() {
     let builder = tauri::Builder::default();
     #[cfg(windows)]
     let builder = builder.invoke_handler(
-        tauri::generate_handler![ocr_routine_images, show_planner_reminder, storage::storage_save,
+        tauri::generate_handler![ocr_routine_images, show_planner_reminder, storage::storage_save, account::planner_account_request,
         assistant::assistant_status, assistant::assistant_open_setup, assistant::assistant_ask,
         assistant::ollama_state, assistant::ollama_start, assistant::ollama_pull,
         learn::learn_chat, learn::learn_models, learn::learn_cancel, learn::learn_keys_status, learn::learn_key_set, learn::learn_cli_setup,
-        study::study_reading_list, study::study_open_reading, study::study_handbook],
+        study::study_reading_list, study::study_open_reading, study::study_handbook, section::section_fetch, section::section_share_routine],
     );
     #[cfg(not(windows))]
     let builder = builder.invoke_handler(tauri::generate_handler![ocr_routine_images, show_planner_reminder, storage::storage_save]);

@@ -31,7 +31,8 @@
   const svg = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[name] || ICON.today}</svg>`;
 
   /* Each section: where it lives, its splash text and its steps.
-     Step fields: target, fallback, title, text, click, optional, open (open a <details>). */
+     Step fields: target, fallback, title, text, click, optional, open (open a <details>),
+     web (on the website: false skips the step, an object replaces fields). */
   const SECTIONS = [
     { id: "today", view: "overview", icon: "today", name: "Today",
       lead: "Your home page: what’s next, what’s due and how you’re doing, at a glance.",
@@ -125,6 +126,8 @@
         { target: "#study-term", fallback: ".study-setup", title: "Choose your course",
           text: "Pick the term and the course you want to study." },
         { target: ".study-root", fallback: "#study-root", title: "Your files (optional)",
+          web: { target: "#study-handbooks", fallback: ".study-setup", title: "Handbooks (optional)",
+            text: "Press <b>Add handbook PDFs</b> and pick files named like EEE205.pdf. They stay in this browser, and the tutor reads them. No handbook? Skip this, the tutor still works." },
           text: "If you keep slides or books for this term in a folder on your PC, paste its location here and press <b>Save folder</b>. The tutor will use them. No folder? Skip this, the tutor still works." },
         { target: "#study-map-toggle", title: "See the map",
           text: "<b>Show map</b> shows which topics come first and how they connect." },
@@ -137,9 +140,9 @@
       steps: [
         { target: "#backup-heading", title: "Back up or restore",
           text: "Use <b>Export JSON</b> to save a copy and <b>Import JSON</b> to restore it." },
-        { target: "#local-ai-heading", title: "Optional local AI",
+        { target: "#local-ai-heading", web: false, title: "Optional local AI",
           text: "Check or set up Ollama here, then choose <b>Local Qwen</b> in Assistant." },
-        { target: "#learn-set-connect", fallback: "#learn-settings", title: "Have ChatGPT or Claude?",
+        { target: "#learn-set-connect", fallback: "#learn-settings", web: false, title: "Have ChatGPT or Claude?",
           text: "Press <b>Install</b>, then <b>Sign in</b>, and log in with your usual account. Then press <b>Check again</b>." },
         { target: "#learn-set-keys", fallback: "#learn-settings", title: "Or use Gemini for free",
           text: "No paid plan? Follow the three steps here to get a free Google Gemini key, paste it and press <b>Save</b>." },
@@ -172,7 +175,7 @@
     { id: "assistant", view: "assistant", icon: "assistant", name: "Assistant",
       lead: "Type what you need in plain words and the planner does it.",
       steps: [
-        { target: "#assistant-provider", title: "Offline by default",
+        { target: "#assistant-provider", web: false, title: "Offline by default",
           text: "<b>Offline commands</b> needs no internet and no setup. Local Qwen is optional if you run Ollama." },
         { target: "#assistant-examples", fallback: "#assistant-prompt", title: "Try an example",
           text: "Click any example to send it, or use it as a pattern." },
@@ -201,8 +204,14 @@
   }
 
   /* The running plan is a list of items: {kind: "splash" | "section" | "step" | "done", sec, step}. */
+  function stepsOf(sec) {
+    if (!window.PLANNER_WEB) return sec.steps;
+    return sec.steps.filter(step => step.web !== false).map(step => (step.web ? { ...step, ...step.web } : step));
+  }
+
   function buildSection(sec) {
-    return [{ kind: "section", sec, solo: true }, ...sec.steps.map(step => ({ kind: "step", sec, step })), { kind: "done", sec }];
+    const steps = stepsOf(sec);
+    return [{ kind: "section", sec, solo: true }, ...steps.map(step => ({ kind: "step", sec, step })), { kind: "done", sec }];
   }
 
   function find(s) {
@@ -252,7 +261,7 @@
         <p class="wt-kicker">Guide</p>
         <h2 id="wt-title">${sec.name}</h2>
         <p class="wt-lead">${sec.lead}</p>
-        <ol class="wt-learn">${sec.steps.map((s, i) => `<li style="--i:${i}">${s.title}</li>`).join("")}</ol>
+        <ol class="wt-learn">${stepsOf(sec).map((s, i) => `<li style="--i:${i}">${s.title}</li>`).join("")}</ol>
         <div class="wt-actions">
           <button type="button" class="wt-primary" data-wt="next">Start guide</button>
           <button type="button" class="wt-ghost" data-wt="close">Not now</button>

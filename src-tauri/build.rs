@@ -12,7 +12,6 @@ fn main() {
     let web = root.join("web");
     copy_dir_recursive(&web, &dist_web);
     println!("cargo:rerun-if-changed={}", web.display());
-
     let handbooks = root.join("handbooks");
     copy_dir_recursive(&handbooks, &dist_web.join("handbooks"));
     println!("cargo:rerun-if-changed={}", handbooks.display());

@@ -1,10 +1,10 @@
 # BUET EEE Workspace
 
-**Windows x64 · 1.0**
+**Windows x64 · 1.1**
 
 **Current course support is limited to L1-T1 through L2-T2.**
 
-[Download the Windows installer](https://github.com/yelyah8344/buet-eee-workspace/releases/download/v1.0/BUET-EEE-Workspace-1.0-x64-setup.exe)
+[Download the Windows installer](https://github.com/yelyah8344/buet-eee-workspace/releases/download/v1.1/BUET-EEE-Workspace-1.1-x64-setup.exe)
 
 Run the downloaded setup file, then open **BUET EEE Workspace** from the Start menu. The installer is unsigned.
 
@@ -41,6 +41,14 @@ Inspired by [LearnHarness](https://github.com/amosblomqvist/learnharness) by Amo
 [1-1 handbooks](handbooks/l1t1) · [1-2 handbooks](handbooks/l1t2) · [2-1 handbooks](handbooks/l2t1) · [2-2 handbooks](handbooks/l2t2)
 
 ![Study demo showing the topic list and prerequisite map](docs/demos/study.png)
+
+## Accounts and encrypted sync
+
+In **Settings → Account and sync**, sign in with your BUET EEE email and the code sent to your inbox. Set a sync passphrase on your first device, then use that passphrase on a second device to open the same planner. If both devices have edits, choose which copy to keep. Export a JSON backup before switching copies when you need to keep both.
+
+![Account sign-in and section settings in the Windows app](docs/demos/account-sync.png)
+
+**Settings → Section updates** accepts your CR's join code and lab subgroup. CRs can share a routine from the scan preview. In **Study**, use **Add handbook PDFs** to choose a file named by course, such as `EEE205.pdf`. Imported PDFs, local folder paths, and tutor API keys stay on the device.
 
 ## Settings and AI
 

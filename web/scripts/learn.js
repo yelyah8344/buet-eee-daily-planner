@@ -120,7 +120,7 @@
 
   // One call; returns the reply text. `schema` names a LearnStore schema (or null for text).
   async function chat({ system, messages, schema, model, onTicket }) {
-    if (!invoke) throw new Error("The tutor works in the installed Windows planner.");
+    if (!invoke) throw new Error("The tutor works in the installed Windows planner or on the planner website.");
     const t = ++ticket;
     onTicket?.(t);
     if (!model && !modelFor("main")) await loadModels();
@@ -177,7 +177,7 @@
       if (p !== "claude") add(p + ":", PROVIDER_LABELS[p] + ": type a model id…");
     }
     for (const m of models.ollama) add(m);
-    add("cloud:", "Ollama Cloud: type a model id…");
+    if (!window.PLANNER_WEB) add("cloud:", "Ollama Cloud: type a model id…");
     add(value);
     sel.value = value || "";
     sel.addEventListener("change", () => {
@@ -241,7 +241,7 @@
     goalLabel.append(el("span", "", chosen === "teach" ? "What do you want to understand?" : "What do you want to practise?"));
     const goal = el("textarea");
     goal.rows = 3; goal.maxLength = 2000; goal.required = true;
-    goal.placeholder = "For example: why a synchronous motor's power factor changes with field current";
+    goal.placeholder = "e.g. why a synchronous motor's power factor changes with field current";
     goalLabel.append(goal);
     const matLabel = el("label");
     matLabel.append(el("span", "", "Anything to work from? (optional): paste notes or a problem"));
@@ -1026,12 +1026,16 @@
       links.append(r);
     }
     links.append(button("Check again", () => void renderSettings()));
+    // The website can't install or run the ChatGPT/Claude programs; keys only.
+    if (window.PLANNER_WEB) links.hidden = true;
 
     const keys = el("div", "card");
     keys.id = "learn-set-keys";
     keys.append(el("h3", "", "No paid plan? Use Gemini for free"),
       el("p", "cgpa-hint", "1. Open aistudio.google.com/apikey in your browser and sign in with Google. 2. Press Create API key and copy it. 3. Paste it next to Google Gemini below and press Save. It's free, with daily limits."),
-      el("p", "cgpa-hint", "A key works like a password: keep it private. It stays locked on this PC and is never put in your backups."));
+      el("p", "cgpa-hint", window.PLANNER_WEB
+        ? "A key works like a password: keep it private. It stays locked in this browser, goes only to that AI company, and is never put in your backups. Use your own device, not a shared one."
+        : "A key works like a password: keep it private. It stays locked on this PC and is never put in your backups."));
     let status = {};
     if (invoke) { try { status = await invoke("learn_keys_status"); } catch { /* none */ } }
     for (const [p, label] of [["gemini", "Google Gemini"], ["openai", "OpenAI"], ["anthropic", "Anthropic"], ["openrouter", "OpenRouter"]]) {
@@ -1055,7 +1059,7 @@
     const prompts = el("details", "card planner-panel learn-advanced");
     prompts.id = "learn-set-advanced";
     prompts.append(el("summary", "", "Advanced (most people can skip this)"),
-      el("p", "cgpa-hint", "Ollama Cloud: run ollama signin, then pick Ollama Cloud in a model list. It may need credits on ollama.com."),
+      ...(window.PLANNER_WEB ? [] : [el("p", "cgpa-hint", "Ollama Cloud: run ollama signin, then pick Ollama Cloud in a model list. It may need credits on ollama.com.")]),
       el("h4", "", "Tutor instructions"),
       el("p", "cgpa-hint", "These tell the tutor how to behave. Edit them if you like; Reset brings back the original."));
     for (const [k, label] of Object.entries(L.PROMPT_LABELS)) {

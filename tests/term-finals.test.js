@@ -53,3 +53,36 @@ test("questionsFor finds a lesson's questions and skips blanks", () => {
   assert.equal(course.title, "Electrical Circuit I");
   assert.equal(course.chapters[0].lessons[0].count, 1);
 });
+
+test("every handbook figure a question names ships as an SVG, and no figure placeholder is left", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const { window: w } = boot({ scripts: SCRIPTS });
+  const all = w.BUET_TERM_FINALS;
+  const used = new Set();
+  let placeholders = 0;
+  for (const sem in all) for (const code in all[sem]) for (const ch of all[sem][code].chapters)
+    for (const l of ch.lessons) for (const q of l.questions) for (const t of [q.q, q.a || ""]) {
+      for (const m of t.matchAll(/\[\[fig:([^|\]]+)/g)) used.add(m[1]);
+      if (t.includes("[Figure in the handbook]")) placeholders++;
+    }
+  assert.ok(used.size > 1000, "figures referenced: " + used.size);
+  assert.equal(placeholders, 0);
+  const dir = path.join(__dirname, "..", "web", "assets", "term-figures");
+  for (const key of used) {
+    assert.match(key, /^[A-Z]+\d+\/[\w.-]+\.svg$/);
+    assert.ok(fs.existsSync(path.join(dir, key)), key);
+  }
+});
+
+test("a figure line becomes an image part with its caption, and text around it stays", () => {
+  const { window: w } = boot({ scripts: SCRIPTS });
+  const parts = w.TermFinals.parts("Find \\(I\\) in the circuit.\n[[fig:EEE207/exam-2018-19-001.svg|Fig for Q 1(b)]]\nAssume ideal op-amp.");
+  assert.equal(parts.length, 3);
+  assert.equal(parts[0], "Find \\(I\\) in the circuit.");
+  assert.equal(parts[1].src, "assets/term-figures/EEE207/exam-2018-19-001.svg");
+  assert.equal(parts[1].caption, "Fig for Q 1(b)");
+  assert.equal(parts[2], "Assume ideal op-amp.");
+  assert.equal(w.TermFinals.parts("[[fig:../x.svg|bad]]").length, 0);
+  assert.deepEqual([...w.TermFinals.parts("plain text")], ["plain text"]);
+});

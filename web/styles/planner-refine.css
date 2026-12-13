@@ -270,6 +270,10 @@
 :root:root :is(.planner-button[aria-pressed=true], #pdf-bookmark[aria-pressed=true], .scan-pill.active, .sess-att-btn.is-on) {
   background: var(--c-ink); color: var(--c-bg); border: 0;
 }
+/* The generic hover above swaps the fill, which would leave the pressed label unreadable. */
+:root:root :is(.planner-button[aria-pressed=true], #pdf-bookmark[aria-pressed=true], .scan-pill.active, .sess-att-btn.is-on):hover:not(:disabled) {
+  background: var(--c-ink); color: var(--c-bg);
+}
 :root:root .study-setup button, :root:root .cgpa-file { min-height: 42px; }
 :root:root :is(.list-item .actions button.del, .assess-asgn-del, .tuition-remove-btn) { color: var(--c-bad) !important; border: 0 !important; }
 :root:root .tuition-pay-btn.is-due { background: var(--c-olive); color: var(--c-on-red); }
@@ -293,7 +297,7 @@
   .study-setup select, .assess-slot-row input, .assess-marks-pair input, .assess-asgn-add input, .cgpa-table select):focus {
   outline: none; border-color: var(--c-link); box-shadow: 0 0 0 3px oklch(.52 .18 25 / .2);
 }
-:root:root ::placeholder { color: var(--c-muted); opacity: .8; }
+:root:root ::placeholder { color: var(--c-muted); opacity: 1; }
 :root:root input[type=checkbox], :root:root input[type=radio] { accent-color: var(--c-red); }
 
 /* Labels and table heads */
@@ -328,6 +332,10 @@
 :root:root .tt-block.is-overlap { background: oklch(.42 .16 25); color: var(--c-on-red); outline: 2px solid var(--c-warn); }
 :root:root .tt-block.is-extra { outline: 2px solid var(--c-warn); outline-offset: -2px; }
 :root:root .tt-block * { color: inherit; }
+:root:root .tt-block-del { opacity: .9; }
+:root:root .tt-block-del:is(:hover, :focus-visible) { opacity: 1; background: rgba(0, 0, 0, .2); }
+:root:root .upcoming { color: var(--c-good); }
+:root:root .overdue { color: var(--c-bad); }
 :root:root #routine-week { font-family: var(--font-display); font-weight: 400; }
 
 /* ── Tuitions ──────────────────────────────────────────── */
@@ -441,7 +449,7 @@
   font-size: .8rem; font-weight: 600; background: var(--c-inner); color: var(--c-tab);
   animation: wt-chip .45s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(.25s + var(--i, 0) * 45ms);
 }
-:root:root .wt-parts li span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--c-surface); color: var(--c-red); }
+:root:root .wt-parts li span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--c-surface); color: var(--c-link); }
 :root:root .wt-parts li svg { width: 14px; height: 14px; }
 :root:root .wt-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
 :root:root .wt-foot { margin: 18px 0 0; font-size: .8rem; color: var(--c-muted); }
@@ -506,7 +514,7 @@
 :root:root .wt-card.wt-card-in > :nth-child(5) { animation-delay: .15s; }
 :root:root .wt-card.wt-card-in > :nth-child(n+6) { animation-delay: .2s; }
 :root:root .wt-card.wt-card-in > :is(.wt-parts, .wt-learn) { animation: none; }
-:root:root .wt-mini { display: inline-grid; vertical-align: -3px; margin-right: 6px; color: var(--c-red); }
+:root:root .wt-mini { display: inline-grid; vertical-align: -3px; margin-right: 6px; color: var(--c-link); }
 :root:root .wt-mini svg { width: 15px; height: 15px; }
 :root:root .wt-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 :root:root .wt-confetti i {
@@ -605,6 +613,7 @@
 :root:root .settings-subheading { margin: 24px 0 8px; }
 :root:root #learn-settings-status:empty, :root:root #assistant-local-status:empty { display: none; }
 :root:root .assistant-status { min-height: 1.2em; }
+:root:root .assistant-status:empty { display: none; }
 @media (max-width: 860px) {
   :root:root .learn-sidebar { position: static; max-height: 44vh; }
 }
@@ -643,3 +652,18 @@
 }
 :root:root #theme-options button:hover { color: var(--c-ink); background: var(--c-inner-hover); }
 :root:root #theme-options button[aria-pressed=true] { color: var(--c-bg); background: var(--c-ink); }
+
+/* Section updates (section-feed.js) */
+.section-posts { display: grid; gap: .6rem; }
+:root:root .section-posts > li.section-post { display: grid; grid-template-columns: 1fr; justify-items: start; gap: .25rem; text-align: left; }
+.section-post.is-cancelled strong { text-decoration: line-through; }
+.section-post-head { display: flex; align-items: center; gap: .5rem; }
+.section-badge { white-space: nowrap; font-size: .75rem; padding: 0 .4rem; border-radius: 999px; border: 1px solid currentColor; }
+.section-note { white-space: pre-wrap; }
+.section-by { font-size: .8rem; opacity: .8; }
+
+/* Term Final Practice: handbook figures (assets/term-figures, black line art on transparent) */
+:root:root .tf-fig { margin: 10px 0; white-space: normal; text-align: center; }
+:root:root .tf-fig img { display: block; margin: 0 auto; width: min(100%, 520px); height: auto; max-height: 380px; object-fit: contain; }
+:root:root .tf-fig figcaption { margin-top: 4px; font-size: .82rem; opacity: .75; }
+:root:root:is([data-theme=dark], [data-theme-palette=dark]) .tf-fig img { filter: invert(.9) hue-rotate(180deg); }

@@ -522,8 +522,8 @@
         }
         try { BSDStore.setItem(sentKey, JSON.stringify(delivered)); }
         catch { /* Deduplicate in memory if desktop storage is full. */ }
-      }).catch(() => {
-        byId("reminder-feedback").textContent = "Windows could not show a reminder.";
+      }).catch(error => {
+        byId("reminder-feedback").textContent = window.PLANNER_WEB ? String(error?.message || error) : "Windows could not show a reminder.";
       }).finally(() => pending.delete(reminder.id));
     }
   }
@@ -581,10 +581,10 @@
     byId("reminder-test").addEventListener("click", async () => {
       const feedback = byId("reminder-feedback");
       try {
-        await sendReminder("Windows reminders are ready.");
+        await sendReminder(window.PLANNER_WEB ? "Browser reminders are ready." : "Windows reminders are ready.");
         feedback.textContent = "Test notification sent.";
-      } catch {
-        feedback.textContent = "Windows could not show a test notification.";
+      } catch (error) {
+        feedback.textContent = window.PLANNER_WEB ? String(error?.message || error) : "Windows could not show a test notification.";
       }
     });
     const tick = () => {

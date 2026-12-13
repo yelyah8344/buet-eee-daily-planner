@@ -478,7 +478,7 @@
   function selectProvider() {
     if (offline()) {
       ready = false;
-      byId("status").textContent = "Offline \u2014 no provider needed";
+      byId("status").textContent = "";
       byId("disclosure").textContent = "Write it however you like, typos included. It\u2019s read on this device and applied straight to your planner; Undo reverts the last change. No data leaves this device.";
       notice("");
       const ex = byId("examples");

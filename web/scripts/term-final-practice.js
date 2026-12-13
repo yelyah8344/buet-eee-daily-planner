@@ -70,6 +70,43 @@
     try { window.renderMathInElement(node, { delimiters: MATH, throwOnError: false }); } catch { /* keep the LaTeX text */ }
   }
 
+  // Handbook figures arrive as their own line: [[fig:CODE/name.svg|caption]]. The SVGs ship in assets/term-figures.
+  const FIG = /\[\[fig:([A-Za-z0-9_./-]+\.svg)(?:\|([^\]]*))?\]\]/g;
+  // Splits question/answer text into plain-text runs and figures ({ src, caption }).
+  function parts(text) {
+    const out = [];
+    let last = 0;
+    for (const m of String(text).matchAll(FIG)) {
+      const before = text.slice(last, m.index).replace(/\n+$/, "");
+      if (before) out.push(before);
+      last = m.index + m[0].length;
+      if (text[last] === "\n") last++;
+      if (!m[1].includes("..")) out.push({ src: "assets/term-figures/" + m[1], caption: m[2] || "" });
+    }
+    const rest = String(text).slice(last);
+    if (rest) out.push(rest);
+    return out;
+  }
+  function fillRich(node, text) {
+    for (const p of parts(text)) {
+      if (typeof p === "string") { node.append(p); continue; }
+      const fig = document.createElement("figure");
+      fig.className = "tf-fig";
+      const img = document.createElement("img");
+      img.src = p.src;
+      img.alt = p.caption || "Figure";
+      img.loading = "lazy";
+      img.decoding = "async";
+      fig.appendChild(img);
+      if (p.caption) {
+        const cap = document.createElement("figcaption");
+        cap.textContent = p.caption;
+        fig.appendChild(cap);
+      }
+      node.appendChild(fig);
+    }
+  }
+
   const plural = n => n + (n === 1 ? " question" : " questions");
 
   function renderList() {
@@ -92,16 +129,17 @@
       const head = document.createElement("p");
       head.className = "tf-exam";
       head.textContent = "Q" + (i + 1) + (item.exam ? " · " + item.exam : "");
-      const q = document.createElement("p");
+      const q = document.createElement("div");
       q.className = "tf-q";
-      q.textContent = item.q;
+      fillRich(q, item.q);
       li.append(head, q);
       typeset(q);
       const answer = document.createElement("div");
       answer.className = "tf-a";
       answer.hidden = true;
       answer.id = "tf-a-" + i;
-      answer.textContent = typeof item.a === "string" && item.a.trim() ? item.a : "The handbook has no answer for this question yet.";
+      if (typeof item.a === "string" && item.a.trim()) fillRich(answer, item.a);
+      else answer.textContent = "The handbook has no answer for this question yet.";
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "planner-button tf-reveal";
@@ -153,7 +191,7 @@
     render();
   }
 
-  window.TermFinals = { terms, tree, questionsFor, render };
+  window.TermFinals = { terms, tree, questionsFor, parts, render };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();

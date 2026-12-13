@@ -134,32 +134,48 @@
   }
 
   // --- Mark paid / settle cycle ---
+  // Settles one cycle: the earliest cycleDays marked dates are paid, and any
+  // days marked past the cycle (paid late) carry over into the next cycle.
+  function settleCycle(t, paidAt) {
+    var dates = t.currentDates.slice().sort();
+    var size = t.cycleDays > 0 ? t.cycleDays : dates.length;
+    var settled = dates.slice(0, size);
+    var carried = dates.slice(size);
+
+    t.history.push({
+      id: genId(),
+      paidAt: paidAt,
+      amount: t.amount,
+      days: settled.length,
+      dates: settled
+    });
+
+    // Merge settled dates into paidDates (deduplicated)
+    var paidSet = {};
+    t.paidDates.forEach(function (d) { paidSet[d] = true; });
+    settled.forEach(function (d) { paidSet[d] = true; });
+    t.paidDates = Object.keys(paidSet).sort();
+
+    t.currentDates = carried;
+    return carried.length;
+  }
+
   function markPaid(id) {
     var t = tuitions.find(function (x) { return x.id === id; });
     if (!t || t.currentDates.length === 0) return;
 
-    var msg = "Record payment of ৳" + formatMoney(t.amount) + " for " + t.currentDates.length + " days and start a new cycle?";
+    var days = Math.min(t.currentDates.length, t.cycleDays > 0 ? t.cycleDays : t.currentDates.length);
+    var extra = t.currentDates.length - days;
+    var msg = "Record payment of ৳" + formatMoney(t.amount) + " for " + days + " days and start a new cycle?";
+    if (extra > 0) msg += "\n\nThe " + extra + " extra day" + (extra === 1 ? "" : "s") + " will count toward the next cycle.";
     if (!confirm(msg)) return;
 
-    t.history.push({
-      id: genId(),
-      paidAt: todayStr(),
-      amount: t.amount,
-      days: t.currentDates.length,
-      dates: t.currentDates.slice()
-    });
-
-    // Merge currentDates into paidDates (deduplicated)
-    var paidSet = {};
-    t.paidDates.forEach(function (d) { paidSet[d] = true; });
-    t.currentDates.forEach(function (d) { paidSet[d] = true; });
-    t.paidDates = Object.keys(paidSet).sort();
-
-    t.currentDates = [];
+    var carried = settleCycle(t, todayStr());
     save();
     renderTuitions();
     renderOverview();
-    setStatus("Payment recorded for \"" + t.name + "\". New cycle started.");
+    setStatus("Payment recorded for \"" + t.name + "\". New cycle started" +
+      (carried > 0 ? " with " + carried + " / " + t.cycleDays + " days already done." : "."));
   }
 
   // --- Calendar helpers ---
@@ -503,7 +519,8 @@
         renderOverview();
       }
     },
-    renderOverview: renderOverview
+    renderOverview: renderOverview,
+    settleCycle: settleCycle
   };
 
   // --- Init ---

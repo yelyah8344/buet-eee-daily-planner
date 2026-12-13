@@ -69,7 +69,7 @@
     for (const [key, value] of data) mirror(key, value);
   }
 
-  let saving = false, retryTimer = 0;
+  let saving = false, retryTimer = 0, inFlight;
   function report(message) {
     const text = "Could not save planner data: " + message;
     console.error(text);
@@ -79,17 +79,19 @@
   }
 
   function persist() {
-    if (!fileMode || !dirty || saving) return;
+    if (saving) return inFlight;
+    if (!fileMode || !dirty) return;
     saving = true;
     dirty = false;
     const wasMigrate = migrate;
     let failed = false;
-    invoke("storage_save", { data: Object.fromEntries(data), rev, migrate: wasMigrate })
-      .then(() => { if (wasMigrate) migrate = false; })
+    inFlight = invoke("storage_save", { data: Object.fromEntries(data), rev, migrate: wasMigrate })
+      .then(() => { if (wasMigrate) migrate = false; return true; })
       .catch(error => {
         failed = true;
         dirty = true;
         report(String(error?.message || error));
+        return false;
       })
       .finally(() => {
         saving = false;
@@ -97,6 +99,7 @@
         if (failed) retryTimer = setTimeout(persist, 10000);
         else persist();
       });
+    return inFlight;
   }
 
   function write(key, value) {
@@ -111,12 +114,52 @@
     mirror(key, value);
     dirty = true;
     persist();
+    // Account sync (website) listens for this to upload changes.
+    try { document.dispatchEvent(new CustomEvent("planner:store-change", { detail: { key } })); } catch {}
+  }
+
+  async function replaceSnapshot(next, preserve) {
+    const before = data, beforeRev = rev;
+    const replacement = new Map([...before].filter(([key]) => preserve.has(key)));
+    for (const [key, value] of Object.entries(next)) {
+      if (key.startsWith("bsd_") && key !== REV_KEY && !preserve.has(key) && typeof value === "string") replacement.set(key, value);
+    }
+    data = replacement;
+    rev++;
+    if (!fileMode) {
+      if (!ls) { data = before; rev = beforeRev; throw new Error("Local planner storage is unavailable."); }
+      try {
+        // Write updated values first so a quota error cannot delete unrelated records.
+        for (const [key, value] of replacement) ls.setItem(key, value);
+        for (const key of before.keys()) if (!replacement.has(key)) ls.removeItem(key);
+        ls.setItem(REV_KEY, String(rev));
+      } catch (error) {
+        data = before; rev = beforeRev;
+        for (const key of replacement.keys()) if (!before.has(key)) ls.removeItem(key);
+        for (const [key, value] of before) ls.setItem(key, value);
+        ls.setItem(REV_KEY, String(rev));
+        throw error;
+      }
+      return;
+    }
+    dirty = true;
+    // Drain the same serialized queue used by ordinary planner saves.
+    while (dirty || saving) {
+      if (await persist() === false) {
+        if (data === replacement && rev === beforeRev + 1) { data = before; rev++; }
+        throw new Error("The synced copy could not be saved on this PC.");
+      }
+    }
+    for (const key of before.keys()) if (!data.has(key)) mirror(key, null);
+    mirrorAll();
   }
 
   window.BSDStore = Object.freeze({
     getItem: key => (data.has(String(key)) ? data.get(String(key)) : null),
     setItem: (key, value) => write(key, value),
     removeItem: key => write(key, null),
+    snapshot: () => Object.fromEntries(data),
+    replaceSnapshot,
     status: () => ({ fileMode, boot: boot?.status || "none", source, notice, rev, pending: dirty || saving }),
     notice: () => notice
   });

@@ -389,6 +389,11 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
   border-color: #a61c1f;
   background: #fef2f2;
 }
+.scan-dropzone-label {
+  color: var(--c-ink);
+  font-size: .88rem;
+  font-weight: 700;
+}
 .scan-dropzone-btn {
   display: inline-block;
   margin-top: 8px;
@@ -841,10 +846,15 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
     <div class="card"><h3>Due Soon</h3><ul id="ov-upcoming"></ul></div>
     <div class="card"><h3>Marks Recorded</h3><ul id="ov-ct-rollup"></ul></div>
     <div class="card"><h3>Tuitions</h3><ul id="ov-tuitions"></ul></div>
+    <div class="card" id="ov-section-card" hidden>
+      <h3>From your CR</h3>
+      <ul id="ov-section" class="section-posts"></ul>
+      <button type="button" id="ov-section-seen" class="planner-button">Mark all seen</button>
+    </div>
   </div>
   <details class="card planner-panel">
     <summary>Windows reminders</summary>
-    <p>Get Windows notifications for the active semester and tuition payments while the planner is open or minimized.</p>
+    <p id="reminders-hint">Get Windows notifications for the active semester and tuition payments while the planner is open or minimized.</p>
     <div class="reminder-options">
       <label><input type="checkbox" id="reminders-classes"> Classes and timetable changes</label>
       <label><input type="checkbox" id="reminders-tests"> Tests and exams</label>
@@ -896,6 +906,7 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
     <div class="scan-actions">
       <button type="button" id="scan-apply-btn" class="btn-primary">Add Selected to Routine</button>
       <label class="scan-toggle"><input type="checkbox" id="scan-replace-chk"> Replace regular timetable</label>
+      <button type="button" id="scan-share-btn" class="planner-button" hidden title="For CRs: send every class, all lab subgroups, to everyone in your section">Share with my section (CR)</button>
       <button type="button" id="scan-dismiss-btn" class="btn-secondary">Dismiss</button>
     </div>
   </div>
@@ -903,7 +914,7 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
     <div class="card" id="routine-scan-card">
       <h3>Scan Routine Image</h3>
       <div id="scan-dropzone" class="scan-dropzone" tabindex="0" role="button" aria-label="Upload, drop, or paste routine image to scan">
-        <div style="font-weight:700;color:#1e293b;font-size:.88rem">Drop, upload, or paste (Ctrl+V) routine image</div>
+        <div class="scan-dropzone-label">Drop, upload, or paste (Ctrl+V) routine image</div>
         <div class="scan-hint">PNG or JPG timetable screenshot — scanned offline on Windows</div>
         <div class="scan-btn-row">
           <button type="button" id="scan-choose-btn" class="scan-dropzone-btn">Choose Routine Image</button>
@@ -1048,7 +1059,7 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
       <h3>Target CGPA</h3>
       <form id="cgpa-target-form">
         <div class="form-row">
-          <label><span>Target</span><input type="number" id="cgpa-target" min="0.01" max="4" step="0.01" placeholder="3.80"></label>
+          <label><span>Target</span><input type="number" id="cgpa-target" min="0.01" max="4" step="0.01" placeholder="e.g. 3.80"></label>
           <button type="submit">Plan</button>
         </div>
       </form>
@@ -1060,7 +1071,7 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
       <p class="cgpa-hint">Copy the course table from your result page and paste it, or pick a screenshot of it. Grades come out only after the term ends; term final marks are never shown.</p>
       <form id="cgpa-import-form">
         <label><span>Term</span><select id="cgpa-import-term"><option value="">Detect from course numbers</option></select></label>
-        <label><span>Pasted text</span><textarea id="cgpa-import-text" rows="4" placeholder="EEE 101  Electrical Circuits I  3.00  A+  4.00"></textarea></label>
+        <label><span>Pasted text</span><textarea id="cgpa-import-text" rows="4" placeholder="e.g. EEE 101  Electrical Circuits I  3.00  A+  4.00"></textarea></label>
         <div class="form-row">
           <button type="button" id="cgpa-import-paste">Import text</button>
           <label class="planner-button cgpa-file">Screenshot&hellip;<input type="file" id="cgpa-import-image" accept="image/png,image/jpeg,image/bmp" hidden></label>
@@ -1082,8 +1093,8 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
         <label><span>Student / Tuition Name</span><input type="text" name="name" placeholder="e.g. Class 10 — Dhanmondi" required></label>
         <label><span>Subject / Note</span><input type="text" name="subject" placeholder="e.g. Physics &amp; Math (optional)"></label>
         <div class="form-row">
-          <label><span>Payment Amount (&#2547;)</span><input type="number" name="amount" step="any" min="0" placeholder="12000" required></label>
-          <label><span>Days per Payment Cycle</span><input type="number" name="cycleDays" min="1" step="1" placeholder="12" value="12" required></label>
+          <label><span>Payment Amount (&#2547;)</span><input type="number" name="amount" step="any" min="0" placeholder="e.g. 12000" required></label>
+          <label><span>Days per Payment Cycle</span><input type="number" name="cycleDays" min="1" step="1" placeholder="e.g. 12" value="12" required></label>
         </div>
         <button type="submit">Add Tuition</button>
       </form>
@@ -1181,7 +1192,7 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
       <h2 id="assistant-heading">Assistant</h2>
       <button type="button" id="assistant-clear" class="planner-button" disabled>New chat</button>
     </div>
-    <div class="assistant-connections">
+    <div class="assistant-connections desktop-only">
       <label class="handbook-field"><span>Mode</span>
         <select id="assistant-provider">
           <option value="offline" selected>Offline commands</option>
@@ -1214,14 +1225,14 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
   <div class="settings-grid">
     <section class="card" aria-labelledby="backup-heading">
       <h3 id="backup-heading">Backups</h3>
-      <p class="cgpa-hint">Save your planner and study data to a JSON file, or restore an existing backup.</p>
+      <p class="cgpa-hint" id="backup-hint">Save your planner and study data to a JSON file, or restore an existing backup.</p>
       <div class="planner-actions">
         <button type="button" id="export-btn" class="planner-button">Export JSON</button>
         <button type="button" id="import-btn" class="planner-button">Import JSON</button>
         <input type="file" id="import-file" accept=".json,application/json" hidden>
       </div>
     </section>
-    <section class="card" aria-labelledby="local-ai-heading">
+    <section class="card desktop-only" aria-labelledby="local-ai-heading">
       <h3 id="local-ai-heading">Local AI for Assistant</h3>
       <p class="cgpa-hint">Use Qwen through Ollama. Once installed, it runs on this computer without an account.</p>
       <div id="assistant-provider-actions" class="planner-actions">
@@ -1229,6 +1240,24 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
         <button type="button" id="assistant-refresh" class="planner-button">Check connection</button>
       </div>
       <p id="assistant-local-status" class="cgpa-hint" role="status"></p>
+    </section>
+    <section class="card" id="section-card" aria-labelledby="section-heading">
+      <h3 id="section-heading">Section updates</h3>
+      <p class="cgpa-hint" id="section-hint">Join your section to see extra classes, CTs and assignments your CR posts. Joining a section only shares your join code with the section service.</p>
+      <form id="section-join-form" class="planner-actions">
+        <label><span>Join code</span><input id="section-code" autocomplete="off" spellcheck="false" maxlength="40" placeholder="e.g. ABCD-EF23" required></label>
+        <label><span>Lab subgroup</span><input id="section-subgroup" autocomplete="off" maxlength="5" placeholder="e.g. C2-24" title="Your lab subgroup and batch, like C2-24 for C2 of the 24 batch"></label>
+        <button type="submit" class="planner-button">Join</button>
+      </form>
+      <div id="section-joined" hidden>
+        <p>Joined <strong id="section-joined-name"></strong></p>
+        <p id="section-routine-note" class="cgpa-hint" hidden></p>
+        <div class="planner-actions">
+          <button type="button" id="section-refresh" class="planner-button">Check now</button>
+          <button type="button" id="section-leave" class="planner-button">Leave section</button>
+        </div>
+      </div>
+      <p id="section-status" class="cgpa-hint" role="status"></p>
     </section>
   </div>
   <h3 class="settings-subheading">AI tutor for Study</h3>
@@ -1249,6 +1278,7 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
 <script src="scripts/study-catalog.js"></script>
 <script src="scripts/ai-setup.js"></script>
 <script src="scripts/study-draw.js"></script>
+<script src="scripts/handbook-files.js"></script>
 <script src="scripts/study.js"></script>
 <script src="scripts/learn-store.js"></script>
 <script src="scripts/learn.js"></script>
@@ -1261,7 +1291,9 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
 <script src="scripts/planner-actions.js"></script>
 <script src="scripts/assistant-nlu.js"></script>
 <script src="scripts/assistant.js"></script>
+<script src="scripts/section-feed.js"></script>
 <script src="scripts/planner-motion.js"></script>
 <script src="scripts/welcome-tour.js"></script>
+<script src="scripts/account-sync.js"></script>
 </body>
 </html>

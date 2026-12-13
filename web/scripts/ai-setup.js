@@ -3,7 +3,8 @@
 
   // Shared local-AI setup for the Assistant and Study tabs: finds Ollama, starts it when it is
   // installed but stopped, and downloads qwen3.5:9b with progress. Rust: assistant.rs ollama_*.
-  const invoke = window.__TAURI__?.core?.invoke;
+  // The website has no local AI (web/platform.js), so it counts as unavailable there.
+  const invoke = window.PLANNER_WEB ? null : window.__TAURI__?.core?.invoke;
   const listen = window.__TAURI__?.event?.listen;
   const subscribers = new Set();
   let current = { phase: invoke ? "checking" : "unavailable", text: "", progress: null };

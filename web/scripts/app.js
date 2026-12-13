@@ -1503,6 +1503,36 @@ importBatch:importRoutineEntriesBatch,
 setStatus:setStatus
 };
 
+// Lets section-feed.js copy a CR post into the active term's assessments.
+window.BSD_EVENTS={add:addEvent};
+
+// Section routine (section-feed.js): replaces the classes an earlier section routine added
+// to `term` (marked fromSection) and keeps the student's own classes. Returns the count added.
+function applySectionRoutine(term,items){
+if(!SEMESTERS[term]||!Array.isArray(items))return 0;
+var key=semKeys(term).routine;
+var list=term===activeSemester?routine:load(key);
+var old=list.filter(function(r){return r.fromSection&&!r.date;});
+tools.discardOccurrences(term,old.map(function(r){return r.id;}));
+list=list.filter(function(r){return !(r.fromSection&&!r.date);});
+var seen={};
+list.filter(function(r){return !r.date;}).forEach(function(r){seen[r.course+"|"+r.day+"|"+r.start+"|"+r.end]=true;});
+var added=0;
+items.forEach(function(item){
+var sM=parseTimeToMin(item.start),eM=parseTimeToMin(item.end),d=parseInt(item.day,10);
+if(!item.course||isNaN(d)||d<0||d>6||sM<0||eM<0||sM>=eM)return;
+var k=item.course+"|"+d+"|"+item.start+"|"+item.end;
+if(seen[k])return;
+seen[k]=true;
+list.push({id:uid(),course:String(item.course),day:d,start:item.start,end:item.end,place:String(item.place||""),fromSection:true});
+added++;
+});
+save(key,list);
+if(term===activeSemester){routine=list;renderRoutine();renderOverview();}
+return added;
+}
+window.BSD_ROUTINE={applySection:applySectionRoutine};
+
 /* ── Test Seams (expose for testing) ── */
 // Read-only catalog for other scripts (cgpa.js).
 window.BUET_CATALOG={SEMESTERS:SEMESTERS,SEM_ORDER:SEM_ORDER,active:function(){return activeSemester;}};

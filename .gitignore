@@ -1,0 +1,11 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/dist-web/
+src-tauri/gen/
+*.exe
+*.sig
+*.key
+.env
+.env.*
+__pycache__/

@@ -1,0 +1,227 @@
+/* Dark appearance. Loaded after planner-glass.css; active when <html data-theme="dark">
+   (set by planner-appearance.js). Smoked wine glass on a near-black backdrop,
+   rose and amber accents. Text colours are chosen for at least 4.5:1 on the glass. */
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --buet-wine: #e58ca0;          /* accent: links, focus, active tab, checkboxes */
+  --buet-wine-dark: #f4c2cd;     /* headings and emphasis */
+  --ivory-light: #141013;
+  --ivory-mid: rgba(255, 255, 255, .07);
+  --ink-dark: #f1e9ec;
+  --ink-gray: #bfaeb6;
+  --border-warm: rgba(255, 255, 255, .12);
+  --dk-muted: #a8979f;           /* least important text, still 5:1 on the glass */
+  --dk-good: #7fe0b5;
+  --dk-warn: #f6c56b;
+  --dk-bad: #ff9fb0;
+  --dk-field: rgba(255, 255, 255, .06);
+  --dk-field-hover: rgba(255, 255, 255, .1);
+  --dk-edge: rgba(255, 255, 255, .14);
+
+  --glass-bg: rgba(40, 28, 35, .58);
+  --glass-bg-strong: rgba(46, 33, 41, .86);
+  --glass-bg-soft: rgba(255, 255, 255, .045);
+  --glass-edge: rgba(255, 255, 255, .11);
+  --glass-line: rgba(255, 255, 255, .08);
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 -1px 0 rgba(0, 0, 0, .25);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px -10px rgba(0, 0, 0, .55);
+  --glass-shadow-lift: 0 2px 4px rgba(0, 0, 0, .35), 0 20px 44px -12px rgba(0, 0, 0, .65);
+}
+
+/* Backdrop */
+:root[data-theme=dark] body { background: #141013; color: var(--ink-dark); }
+:root[data-theme=dark] body::before {
+  background:
+    radial-gradient(48vmax 38vmax at 8% 4%, rgba(150, 40, 66, .34), transparent 70%),
+    radial-gradient(40vmax 34vmax at 96% 18%, rgba(196, 112, 60, .2), transparent 70%),
+    radial-gradient(46vmax 40vmax at 70% 100%, rgba(120, 44, 96, .26), transparent 70%),
+    radial-gradient(36vmax 30vmax at 0% 90%, rgba(170, 120, 70, .14), transparent 70%),
+    linear-gradient(180deg, #17111a, #110d10);
+}
+:root[data-theme=dark] ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .18); }
+:root[data-theme=dark] ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .3); }
+:root[data-theme=dark] ::selection { background: rgba(229, 140, 160, .35); }
+
+/* Header stays wine; deepen it so it sits on the dark backdrop. */
+:root[data-theme=dark] header {
+  background: linear-gradient(120deg, rgba(52, 14, 28, .96), rgba(98, 24, 42, .92) 60%, rgba(124, 36, 56, .9));
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .06), 0 10px 30px -14px rgba(0, 0, 0, .7);
+}
+:root[data-theme=dark] :is(#semester-select, #theme-select) option { background: #2a1f25; color: var(--ink-dark); }
+
+/* Tab bar */
+:root[data-theme=dark] nav { background: var(--glass-bg); border-color: var(--glass-edge); }
+:root[data-theme=dark] nav button { color: var(--ink-gray); }
+:root[data-theme=dark] nav button:hover:not(.active) { background: rgba(255, 255, 255, .07); color: var(--ink-dark); }
+:root[data-theme=dark] nav button.active {
+  background: rgba(255, 255, 255, .13);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 4px 14px -4px rgba(0, 0, 0, .5);
+}
+
+/* Surfaces */
+:root[data-theme=dark] .card h3, :root[data-theme=dark] .count-box .num { color: var(--buet-wine-dark); }
+:root[data-theme=dark] .count-box .lbl { color: var(--ink-gray); }
+:root[data-theme=dark] :is(.tuition-card, .course-assess-card, .scan-dropzone, #assistant-transcript, #study-transcript, .tuition-calendar,
+  .sess-history, .handbook-add, .manual-assess-details) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+:root[data-theme=dark] .assistant-message.is-user { background: rgba(229, 140, 160, .1); }
+:root[data-theme=dark] .timetable-grid thead th { background: rgba(255, 255, 255, .06); color: var(--ink-gray); }
+:root[data-theme=dark] :is(.overview-grid .card li, .list-item, .tuition-history-list li, .scan-toolbar,
+  .scan-table th, .scan-table td, .course-assess-head, .assess-slot-row, .sess-work-row,
+  .manual-assess-details[open] summary) { border-color: var(--glass-line); }
+:root[data-theme=dark] .assess-asgn-wrap { border-top-color: var(--glass-line); }
+
+/* Text tones that were hard-coded slate/red in index.html */
+:root[data-theme=dark] :is(form label span, .totals, #mark-totals, .assess-slot-label, .sess-att-summary,
+  .scan-status, .scan-toggle, .tuition-history-list li) { color: var(--ink-gray); }
+:root[data-theme=dark] :is(.empty-msg, .scan-hint, .tuition-days-left, .tuition-subject, .cal-header-cell,
+  .course-assess-sub, .assess-marks-pair span, .assess-asgn-heading, .sess-history summary,
+  .cgpa-hint, .cgpa-note, .cgpa-term-meta, .cgpa-table th, .scan-table th) { color: var(--dk-muted); }
+:root[data-theme=dark] :is(.tuition-title, .cal-label, .course-assess-title, .manual-assess-details summary,
+  .tuition-history summary, .sess-kind, .handbook-add summary, .tt-day-label, .cgpa-term-name,
+  .cgpa-plan, .ct-target-result) { color: var(--buet-wine-dark); }
+:root[data-theme=dark] :is(.overdue, .scan-status.error, .sess-att-summary.sess-risk,
+  .cgpa-plan[data-status=out-of-reach], .ct-target-result[data-status=out-of-reach],
+  .ct-target-result[data-status=missed]) { color: var(--dk-bad); }
+:root[data-theme=dark] :is(.upcoming, .sess-att-summary.sess-ok, .cgpa-plan[data-status=any-pass],
+  .ct-target-result[data-status=secured]) { color: var(--dk-good); }
+:root[data-theme=dark] .sess-att-summary.sess-warn { color: var(--dk-warn); }
+:root[data-theme=dark] :is(.assess-asgn-row.is-done, .sess-work-row.is-done) input[type=text] { color: var(--dk-muted); }
+
+/* Badges and pills: tinted glass instead of pastel fills */
+:root[data-theme=dark] .badge-ct { background: rgba(96, 165, 250, .16); color: #a9cdfd; }
+:root[data-theme=dark] .badge-lab { background: rgba(52, 211, 153, .15); color: #8ee6bf; }
+:root[data-theme=dark] .badge-exam { background: rgba(251, 113, 133, .16); color: #ffadbb; }
+:root[data-theme=dark] .badge-assignment { background: rgba(192, 132, 252, .17); color: #dcbcfd; }
+:root[data-theme=dark] .badge-other { background: rgba(251, 146, 60, .16); color: #fdc394; }
+:root[data-theme=dark] .assess-rollup-pill { background: rgba(229, 140, 160, .12); color: var(--buet-wine-dark); border-color: rgba(229, 140, 160, .28); }
+:root[data-theme=dark] .tt-extra-pill { background: rgba(246, 197, 107, .16); color: var(--dk-warn); }
+:root[data-theme=dark] .tuition-due-badge { background: rgba(251, 113, 133, .16); color: var(--dk-bad); }
+:root[data-theme=dark] .cgpa-term-gpa { background: rgba(229, 140, 160, .14); color: var(--buet-wine-dark); }
+:root[data-theme=dark] .cgpa-table tr.is-fail td { background: rgba(251, 113, 133, .09); }
+
+/* Controls */
+:root[data-theme=dark] :is(form input, form select, form textarea, .cgpa-table select, .handbook-field select,
+  .planner-dialog textarea, .planner-dialog select, .planner-dialog input, #assistant-prompt, #study-prompt,
+  .study-setup input, .study-setup select, .study-mark, .assess-slot-row input,
+  .assess-marks-pair input, .assess-asgn-row input, .assess-asgn-add input, .sess-work-row input, .sess-add select,
+  .sess-att-row input[type=date], .scan-table input[type=text], .scan-table input[type=time], .scan-table select,
+  .ct-target select, .ct-target input) {
+  background: var(--dk-field);
+  border-color: var(--dk-edge);
+  color: var(--ink-dark);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .25);
+}
+:root[data-theme=dark] :is(form input, form select, form textarea, .cgpa-table select, .handbook-field select,
+  .planner-dialog textarea, .planner-dialog select, .planner-dialog input, #assistant-prompt, #study-prompt,
+  .study-setup input, .study-setup select, .study-mark, .assess-slot-row input,
+  .assess-marks-pair input, .assess-asgn-row input, .assess-asgn-add input, .sess-work-row input, .sess-add select,
+  .sess-att-row input[type=date], .ct-target select, .ct-target input):focus {
+  background: rgba(255, 255, 255, .1);
+  border-color: rgba(229, 140, 160, .6);
+  box-shadow: 0 0 0 4px rgba(229, 140, 160, .16);
+}
+:root[data-theme=dark] select option { background: #2a1f25; color: var(--ink-dark); }
+:root[data-theme=dark] ::placeholder { color: #8d7c85; }
+
+/* Secondary buttons */
+:root[data-theme=dark] :is(.planner-button, #view-handbooks button, .list-item .actions button, .tuition-header-actions button,
+  .cal-controls button, .tuition-pay-btn, .sess-att-btn, .scan-pill, .scan-paste-btn, .scan-actions .btn-secondary,
+  .cgpa-file, .assess-asgn-del) {
+  background: rgba(255, 255, 255, .07);
+  border-color: var(--dk-edge);
+  color: var(--ink-dark);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 1px 2px rgba(0, 0, 0, .3);
+}
+:root[data-theme=dark] :is(.planner-button, #view-handbooks button, .list-item .actions button, .tuition-header-actions button,
+  .cal-controls button, .tuition-pay-btn, .sess-att-btn, .scan-pill, .scan-paste-btn, .scan-actions .btn-secondary,
+  .cgpa-file, .assess-asgn-del):hover:not(:disabled) {
+  background: rgba(255, 255, 255, .12);
+  border-color: rgba(255, 255, 255, .24);
+}
+:root[data-theme=dark] :is(.planner-button[aria-pressed=true], #pdf-bookmark[aria-pressed=true], .scan-pill.active) {
+  background: rgba(229, 140, 160, .2);
+  border-color: rgba(229, 140, 160, .45);
+  color: #fff;
+}
+:root[data-theme=dark] :is(.list-item .actions button.del, .assess-asgn-del) { color: var(--dk-bad); border-color: rgba(251, 113, 133, .35); }
+:root[data-theme=dark] :is(.list-item .actions button.del, .assess-asgn-del):hover { background: rgba(251, 113, 133, .14); }
+:root[data-theme=dark] .tuition-remove-btn { color: var(--dk-bad) !important; border-color: rgba(251, 113, 133, .35) !important; }
+:root[data-theme=dark] .tuition-remove-btn:hover { background: rgba(251, 113, 133, .14) !important; border-color: var(--dk-bad) !important; }
+/* Primary (wine) buttons keep their colour; only the glow changes. */
+:root[data-theme=dark] :is(form button[type=submit], #cgpa-import-paste, .scan-actions .btn-primary, .scan-dropzone-btn, .assess-asgn-add button) {
+  background: linear-gradient(180deg, #a8344f, #8a2840 55%, #6c1d30);
+  border-color: rgba(255, 255, 255, .14);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 6px 16px -6px rgba(0, 0, 0, .6);
+}
+
+/* Timetable */
+:root[data-theme=dark] .tt-day-label { background: rgba(229, 140, 160, .08); }
+:root[data-theme=dark] .tt-empty { background: transparent; }
+:root[data-theme=dark] .tt-block.is-theory { background: rgba(244, 114, 142, .13); border-left-color: #f07a96; color: #ffc4d0; }
+:root[data-theme=dark] .tt-block.is-lab { background: rgba(52, 211, 153, .12); border-left-color: #34d399; color: #a6ecd0; }
+:root[data-theme=dark] .tt-block.is-overlap { background: rgba(251, 113, 133, .16); border-left-color: #fb7185; color: #ffc2cc; outline-color: #fb7185; }
+:root[data-theme=dark] .tt-block.is-extra { outline-color: #f6c56b; }
+
+/* Tuitions */
+:root[data-theme=dark] .tuition-cycle-status { background: rgba(255, 255, 255, .05); border-color: var(--glass-line); color: var(--ink-dark); }
+:root[data-theme=dark] .tuition-progress { background: rgba(255, 255, 255, .1); }
+:root[data-theme=dark] .cal-day { background: rgba(255, 255, 255, .04); border-color: var(--glass-line); color: var(--ink-dark); }
+:root[data-theme=dark] .cal-day:hover { background: rgba(229, 140, 160, .12); border-color: rgba(229, 140, 160, .4); }
+:root[data-theme=dark] .cal-day.is-today { box-shadow: inset 0 0 0 2px #f07a96; }
+:root[data-theme=dark] .cal-day.is-attended { background: #8a2840; border-color: #a8344f; color: #fff; }
+:root[data-theme=dark] .cal-day.is-paid { background: rgba(52, 211, 153, .18); border-color: rgba(52, 211, 153, .45); color: #a6ecd0; }
+
+/* Routine scan */
+:root[data-theme=dark] .scan-dropzone { border-color: rgba(255, 255, 255, .2); }
+:root[data-theme=dark] .scan-dropzone:is(:hover, .drag-over) { border-color: #f07a96; background: rgba(229, 140, 160, .08); }
+:root[data-theme=dark] .scan-table th { background: rgba(255, 255, 255, .05); }
+:root[data-theme=dark] .scan-table tr.is-consult { background: rgba(255, 255, 255, .03); }
+:root[data-theme=dark] .scan-thumb { border-color: var(--dk-edge); }
+
+/* CT target helper */
+:root[data-theme=dark] .ct-target { background: rgba(255, 255, 255, .045); border-color: var(--glass-line); }
+
+/* Handbook / PDF reader chrome. The page itself stays white, like paper. */
+:root[data-theme=dark] #pdf-scroll { background: rgba(10, 7, 9, .55); }
+:root[data-theme=dark] #handbook-viewer { box-shadow: 0 4px 20px rgba(0, 0, 0, .6); }
+:root[data-theme=dark] .pdf-bookmarks { border-top-color: var(--glass-line); }
+
+/* Dialogs */
+:root[data-theme=dark] .planner-dialog { background: var(--glass-bg-strong); color: var(--ink-dark); }
+:root[data-theme=dark] .planner-dialog::backdrop { background: rgba(0, 0, 0, .5); }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-theme=dark] :is(nav, .card, .count-box, #handbook-reader, .planner-dialog) { background: rgba(36, 26, 32, .97); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme=dark] :is(nav, .card, .count-box, #handbook-reader, .planner-dialog) { background: #241a20; }
+}
+
+/* Theme switch cross-fade (planner-appearance.js skips it under reduced motion). */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .32s; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+
+/* Study tab */
+:root[data-theme=dark] .study-ref { background:rgba(255,255,255,.05); }
+:root[data-theme=dark] .study-pill.is-ready { color:#9fdcb3; background:rgba(60,160,95,.16); border-color:rgba(60,160,95,.35); }
+:root[data-theme=dark] .study-pill.is-review { color:#f2c983; background:rgba(220,150,40,.16); border-color:rgba(220,150,40,.35); }
+:root[data-theme=dark] .ai-setup[data-phase=ready] { color:#9fdcb3; }
+:root[data-theme=dark] .study-map-node rect { fill:rgba(255,255,255,.04); stroke:rgba(255,255,255,.18); }
+:root[data-theme=dark] .study-map-node.is-ready rect { fill:rgba(60,160,95,.16); stroke:rgba(60,160,95,.55); }
+:root[data-theme=dark] .study-map-node.is-review rect { fill:rgba(220,150,40,.16); stroke:rgba(220,150,40,.55); }
+:root[data-theme=dark] .study-map-node .study-map-num { fill:#f0c2cc; }
+:root[data-theme=dark] :is(.study-map-edge) { stroke:#7d6b73; }
+:root[data-theme=dark] .study-map-arrowhead { fill:#7d6b73; }
+:root[data-theme=dark] .learn-selbar { background:#2a2026; }
+:root[data-theme=dark] .learn-side { background:var(--glass-bg-strong); }
+:root[data-theme=dark] .learn-option, :root[data-theme=dark] .learn-seg-btn { background:var(--dk-field); color:var(--ink-dark); }
+:root[data-theme=dark] .learn-seg-btn.is-on { background:var(--buet-wine); color:#1a1015; }
+:root[data-theme=dark] .learn-kind.is-practice { color:#90cdf4; }
+:root[data-theme=dark] { --learn-field: var(--dk-field); --learn-edge: var(--dk-edge); }
+:root[data-theme=dark] :is(.learn-visual, .learn-demo) { background:#f6f2ee; }

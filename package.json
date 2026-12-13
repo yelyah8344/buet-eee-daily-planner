@@ -1,0 +1,19 @@
+{
+  "name": "buet-eee-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/",
+    "start": "tauri dev",
+    "dist": "tauri build",
+    "predist": "node -e \"require('node:fs').mkdirSync('src-tauri/dist-web', { recursive: true })\"",
+    "prestart": "node -e \"require('node:fs').mkdirSync('src-tauri/dist-web', { recursive: true })\""
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  },
+  "dependencies": {
+    "katex": "0.19.1",
+    "pdfjs-dist": "6.5.438"
+  }
+}

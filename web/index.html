@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="scripts/planner-appearance.js"></script>
+<title>BUET EEE Workspace</title>
+<style>
+/* ── Reset & Base ─────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  font-family:'Segoe UI Variable','Segoe UI',system-ui,-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
+  background:#f3f5f8;
+  color:#1e293b;
+  line-height:1.6;
+  min-height:100vh;
+}
+
+/* ── Scrollbar ────────────────────────────────────────────── */
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:9px}
+::-webkit-scrollbar-thumb:hover{background:#94a3b8}
+
+/* ── Header ───────────────────────────────────────────────── */
+header{
+  background:linear-gradient(135deg,#6e1014 0%,#a61c1f 100%);
+  color:#fff;
+  padding:0 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  height:60px;
+  box-shadow:0 2px 12px rgba(107,17,21,.35);
+  position:relative;
+  z-index:100;
+}
+.header-brand{display:flex;align-items:center;gap:10px}
+.buet-logo{width:36px;height:36px;border-radius:50%;background:#fff;padding:3px;box-shadow:0 1px 4px rgba(0,0,0,.22);flex-shrink:0;object-fit:contain}
+.header-title-wrap{display:flex;flex-direction:column;line-height:1.15}
+.header-subtitle{font-size:.68rem;opacity:.75;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+header h1{font-size:1.12rem;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#semester-select{
+  background:rgba(255,255,255,.14);
+  color:#fff;
+  border:1px solid rgba(255,255,255,.28);
+  border-radius:7px;
+  padding:5px 10px;
+  font-size:.8rem;
+  font-weight:600;
+  cursor:pointer;
+  appearance:auto;
+}
+#semester-select option{background:#fff;color:#1e293b}
+#status{
+  font-size:.76rem;
+  background:rgba(255,255,255,.14);
+  backdrop-filter:blur(6px);
+  padding:4px 12px;
+  border-radius:999px;
+  letter-spacing:.01em;
+  white-space:nowrap;
+}
+.header-utils{display:flex;align-items:center;gap:8px}
+.header-utils button{
+  padding:5px 14px;
+  border:1px solid rgba(255,255,255,.25);
+  background:rgba(255,255,255,.08);
+  color:#fff;
+  border-radius:6px;
+  cursor:pointer;
+  font-size:.78rem;
+  font-weight:500;
+  transition:background .2s,border-color .2s;
+}
+.header-utils button:hover{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4)}
+.header-utils button:focus-visible{outline:2px solid #fca5a5;outline-offset:2px}
+
+/* ── Nav / Tab Bar ────────────────────────────────────────── */
+nav{
+  background:#fff;
+  border-bottom:1px solid #e2e8f0;
+  padding:0 24px;
+  display:flex;
+  gap:0;
+  overflow-x:auto;
+  box-shadow:0 1px 3px rgba(0,0,0,.04);
+  position:sticky;
+  top:0;
+  z-index:90;
+}
+nav button{
+  background:none;
+  border:none;
+  padding:12px 18px;
+  cursor:pointer;
+  font-size:.875rem;
+  font-weight:500;
+  color:#64748b;
+  white-space:nowrap;
+  position:relative;
+  transition:color .2s,background .2s;
+  border-bottom:2.5px solid transparent;
+}
+nav button::after{
+  content:'';
+  position:absolute;
+  bottom:-1px;left:0;right:0;
+  height:2.5px;
+  background:#a61c1f;
+  border-radius:2px 2px 0 0;
+  opacity:0;
+  transform:scaleX(0);
+  transition:transform .2s ease,opacity .2s ease;
+}
+nav button.active{color:#7f1d1d;font-weight:600}
+nav button.active::after{opacity:1;transform:scaleX(1)}
+nav button:hover:not(.active){background:#fef2f2;color:#7f1d1d}
+nav button:focus-visible{outline:2px solid #dc2626;outline-offset:-2px;border-radius:4px}
+
+/* ── Main Container ───────────────────────────────────────── */
+main{max-width:1180px;margin:0 auto;padding:20px 24px 40px}
+
+/* ── View Toggle ──────────────────────────────────────────── */
+.view{display:none;animation:fadeUp .3s ease}
+.view.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Cards ─────────────────────────────────────────────────── */
+.card{
+  background:#fff;
+  border-radius:10px;
+  padding:20px;
+  margin-bottom:16px;
+  border:1px solid #e2e8f0;
+  box-shadow:0 1px 3px rgba(0,0,0,.04),0 1px 2px rgba(0,0,0,.02);
+  transition:box-shadow .2s;
+}
+.card:hover{box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.card h3{
+  margin-bottom:12px;
+  font-size:.95rem;
+  font-weight:700;
+  color:#7f1d1d;
+  letter-spacing:-.01em;
+}
+
+/* ── Overview KPI Grid ─────────────────────────────────────── */
+.counts-row{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:14px;
+  margin-bottom:20px;
+}
+.count-box{
+  background:#fff;
+  padding:18px 16px;
+  border-radius:10px;
+  border:1px solid #e2e8f0;
+  box-shadow:0 1px 3px rgba(0,0,0,.04);
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+  transition:transform .2s,box-shadow .2s;
+}
+.count-box::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:3px;
+  background:linear-gradient(90deg,#991b1e,#dc2626);
+  border-radius:10px 10px 0 0;
+}
+.count-box:nth-child(2)::before{background:linear-gradient(90deg,#be123c,#f43f5e)}
+.count-box:nth-child(3)::before{background:linear-gradient(90deg,#047857,#10b981)}
+.count-box:nth-child(4)::before{background:linear-gradient(90deg,#b45309,#f59e0b)}
+.count-box:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.07)}
+.count-box .num{
+  font-size:1.75rem;
+  font-weight:800;
+  color:#7f1d1d;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.03em;
+}
+.count-box .lbl{font-size:.72rem;color:#64748b;margin-top:2px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+
+/* ── Overview Dashboard Grid ───────────────────────────────── */
+.overview-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:16px;
+}
+.overview-grid .card h3{font-size:.88rem}
+.overview-grid .card ul{list-style:none;padding:0}
+.overview-grid .card li{
+  padding:7px 0;
+  font-size:.84rem;
+  border-bottom:1px solid #f1f5f9;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.overview-grid .card li:last-child{border-bottom:none}
+
+/* ── Workspace Grid (Routine & Assessments) ────────────────── */
+.workspace-grid{
+  display:grid;
+  grid-template-columns:minmax(320px,360px) 1fr;
+  gap:18px;
+  align-items:start;
+}
+
+/* ── Forms ─────────────────────────────────────────────────── */
+form label{display:block;margin-bottom:12px}
+form label span{
+  display:block;
+  font-size:.78rem;
+  font-weight:600;
+  margin-bottom:4px;
+  color:#475569;
+  text-transform:uppercase;
+  letter-spacing:.03em;
+}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+form input,form select{
+  width:100%;
+  min-height:37px;
+  padding:7px 11px;
+  border:1px solid #d1d5db;
+  border-radius:7px;
+  font-size:.875rem;
+  background:#fff;
+  color:#1e293b;
+  transition:border-color .2s,box-shadow .2s;
+  font-family:inherit;
+}
+form input::placeholder{color:#94a3b8}
+form input:focus,form select:focus{
+  outline:none;
+  border-color:#dc2626;
+  box-shadow:0 0 0 3px rgba(220,38,38,.12);
+}
+form button[type=submit]{
+  margin-top:10px;
+  padding:9px 20px;
+  background:linear-gradient(135deg,#7f1d1d,#a61c1f);
+  color:#fff;
+  border:none;
+  border-radius:7px;
+  cursor:pointer;
+  font-size:.875rem;
+  font-weight:600;
+  transition:opacity .2s,transform .1s;
+}
+form button[type=submit]:hover{opacity:.92}
+form button[type=submit]:active{transform:scale(.98)}
+form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:2px}
+
+/* ── List Items ────────────────────────────────────────────── */
+.list-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  padding:10px 0;
+  border-bottom:1px solid #f1f5f9;
+  gap:10px;
+}
+.list-item:last-child{border-bottom:none}
+.list-item .info{flex:1;font-size:.87rem;line-height:1.5}
+.list-item .actions{display:flex;gap:5px;flex-shrink:0;align-items:center}
+.list-item .actions button{
+  padding:4px 10px;
+  border:1px solid #d1d5db;
+  border-radius:5px;
+  cursor:pointer;
+  font-size:.78rem;
+  background:#fff;
+  color:#475569;
+  transition:background .15s,border-color .15s;
+}
+.list-item .actions button.del{color:#dc2626;border-color:#fca5a5}
+.list-item .actions button.del:hover{background:#fef2f2;border-color:#dc2626}
+.list-item .actions button:hover{background:#f8fafc}
+
+/* ── Badges ────────────────────────────────────────────────── */
+.badge{display:inline-block;padding:2px 8px;border-radius:5px;font-size:.72rem;font-weight:700;margin-right:4px;letter-spacing:.02em;white-space:nowrap;flex-shrink:0}
+.badge-ct{background:#dbeafe;color:#1d4ed8}
+.badge-lab{background:#dcfce7;color:#16a34a}
+.badge-exam{background:#fee2e2;color:#dc2626}
+.badge-assignment{background:#f3e8ff;color:#7e22ce}
+.badge-other{background:#ffedd5;color:#c2410c}
+
+/* ── Status Colors ─────────────────────────────────────────── */
+.upcoming{color:#16a34a}
+.overdue{color:#dc2626}
+.empty-msg{color:#94a3b8;font-style:italic;padding:12px 0;font-size:.87rem}
+
+/* ── Mark Totals ───────────────────────────────────────────── */
+.totals,#mark-totals{margin-top:10px;font-size:.84rem;color:#334155;font-weight:500}
+
+/* ── Timetable Grid ────────────────────────────────────────── */
+.tt-scroll{overflow-x:auto}
+.timetable-grid{width:100%;border-collapse:collapse;table-layout:fixed;min-width:780px;font-size:.78rem}
+.timetable-grid th,.timetable-grid td{border:1px solid #e2e8f0;padding:6px;vertical-align:top}
+.timetable-grid thead th{background:#f8fafc;color:#475569;font-weight:700;text-align:center;padding:8px 6px;font-variant-numeric:tabular-nums}
+.timetable-grid thead th:first-child{width:64px}
+.tt-day-label{font-weight:700;color:#7f1d1d;background:#fef2f2;text-align:center;vertical-align:middle !important}
+.tt-empty{background:#ffffff;height:56px}
+.tt-block{position:relative;border-radius:6px;padding:5px 22px 5px 7px;margin-bottom:4px;font-size:.75rem;line-height:1.35;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.tt-block:last-child{margin-bottom:0}
+.tt-block:hover{transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.tt-block.is-theory{background:#fff1f2;border-left:3px solid #be123c;color:#881337}
+.tt-block.is-lab{background:#ecfdf5;border-left:3px solid #059669;color:#065f46}
+.tt-block.is-overlap{background:#fef2f2;border-left:3px solid #dc2626;color:#991b1b;outline:2px dashed #dc2626}
+.tt-block.is-extra{outline:1.5px solid #d97706}
+.tt-extra-pill{display:inline-block;margin-left:5px;padding:0 5px;border-radius:4px;background:#fef3c7;color:#92400e;font-size:.66rem;font-weight:700;vertical-align:middle}
+.tt-block-del{position:absolute;top:3px;right:4px;width:16px;height:16px;padding:0;border:none;border-radius:4px;background:transparent;color:currentColor;opacity:.55;font-size:.82rem;line-height:1;font-weight:700;cursor:pointer}
+.tt-block-del:hover{opacity:1;background:rgba(220,38,38,.12);color:#dc2626}
+.routine-manage-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+
+/* ── Tuitions & Attendance Calendar ────────────────────────── */
+.tuition-card{background:#fff;border-radius:10px;padding:18px;margin-bottom:16px;border:1px solid #e2e8f0;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.tuition-header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.tuition-title{font-size:.98rem;font-weight:700;color:#7f1d1d}
+.tuition-subject{font-size:.82rem;font-weight:500;color:#64748b}
+.tuition-header-actions{display:flex;gap:6px;flex-shrink:0}
+.tuition-header-actions button,.cal-controls button,.tuition-pay-btn{padding:5px 11px;border:1px solid #d1d5db;border-radius:6px;cursor:pointer;font-size:.78rem;font-weight:600;background:#fff;color:#334155;transition:background .15s,border-color .15s}
+.tuition-header-actions button:hover,.cal-controls button:hover,.tuition-pay-btn:hover{background:#f8fafc;border-color:#94a3b8}
+.tuition-remove-btn{color:#dc2626 !important;border-color:#fca5a5 !important}
+.tuition-remove-btn:hover{background:#fef2f2 !important;border-color:#dc2626 !important}
+.tuition-cycle-status{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:12px;font-size:.84rem;font-weight:600;color:#1e293b}
+.tuition-progress{flex:1;min-width:120px;height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+.tuition-progress-fill{height:100%;background:linear-gradient(90deg,#991b1e,#dc2626);border-radius:999px;transition:width .25s ease}
+.tuition-days-left{font-size:.78rem;color:#64748b;font-weight:500}
+.tuition-due-badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:.76rem;font-weight:700}
+.tuition-pay-btn.is-due{background:linear-gradient(135deg,#047857,#059669);border-color:#047857;color:#fff}
+.tuition-pay-btn.is-due:hover{opacity:.92;background:linear-gradient(135deg,#047857,#059669)}
+.tuition-calendar{margin-bottom:10px}
+.cal-controls{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.cal-label{font-weight:700;font-size:.86rem;color:#7f1d1d;min-width:128px;text-align:center}
+.cal-today{margin-left:auto}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-header-cell{text-align:center;font-size:.72rem;font-weight:700;color:#64748b;padding:4px 0;text-transform:uppercase;letter-spacing:.03em}
+.cal-empty{height:34px}
+.cal-day{height:34px;border:1px solid #e2e8f0;border-radius:6px;background:#fff;color:#1e293b;font-size:.8rem;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums;transition:background .12s,border-color .12s,transform .08s}
+.cal-day:hover{background:#fef2f2;border-color:#fca5a5}
+.cal-day.is-today{box-shadow:inset 0 0 0 2px #dc2626}
+.cal-day.is-attended{background:#991b1e;border-color:#7f1d1d;color:#fff}
+.cal-day.is-attended:hover{background:#7f1d1d}
+.cal-day.is-paid{background:#d1fae5;border-color:#6ee7b7;color:#065f46;cursor:default}
+.tuition-history{margin-top:8px;font-size:.82rem}
+.tuition-history summary{cursor:pointer;color:#991b1e;font-weight:600;padding:4px 0}
+.tuition-history-list{list-style:none;padding:6px 0 0;margin:0}
+.tuition-history-list li{padding:5px 8px;border-bottom:1px solid #f1f5f9;color:#475569;font-variant-numeric:tabular-nums}
+.tuition-history-list li:last-child{border-bottom:none}
+
+/* ── Responsive ────────────────────────────────────────────── */
+@media(max-width:1024px){
+  .counts-row{grid-template-columns:repeat(2,1fr)}
+  .overview-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:860px){
+  .workspace-grid,.routine-manage-grid{grid-template-columns:1fr}
+  .overview-grid{grid-template-columns:1fr}
+  header{height:auto;padding:12px 16px}
+  main{padding:16px}
+}
+@media(max-width:540px){
+  .counts-row{grid-template-columns:repeat(2,1fr)}
+  .form-row{grid-template-columns:1fr}
+  nav button{padding:10px 12px;font-size:.82rem}
+}
+
+/* ── Routine Image Scanner ─────────────────────────────────── */
+.scan-dropzone {
+  border: 2px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 16px 14px;
+  text-align: center;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.scan-dropzone:hover, .scan-dropzone.drag-over {
+  border-color: #a61c1f;
+  background: #fef2f2;
+}
+.scan-dropzone-btn {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 7px 14px;
+  background: linear-gradient(135deg,#7f1d1d,#a61c1f);
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.scan-dropzone-btn:hover { opacity: .92; }
+.scan-paste-btn {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 7px 14px;
+  background: #fff;
+  color: #7f1d1d;
+  border: 1px solid #fca5a5;
+  border-radius: 7px;
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.scan-paste-btn:hover { background: #fef2f2; border-color: #dc2626; }
+.scan-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.scan-hint {
+  font-size: .78rem;
+  color: #64748b;
+  margin-top: 6px;
+  line-height: 1.4;
+}
+.scan-status {
+  margin-top: 8px;
+  font-size: .82rem;
+  color: #475569;
+  font-weight: 500;
+}
+.scan-status.error { color: #dc2626; }
+.scan-review-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.scan-review-meta {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.scan-thumb {
+  width: 96px;
+  height: 70px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+}
+.scan-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.scan-pill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.scan-pill.active {
+  background: #991b1e;
+  border-color: #991b1e;
+  color: #fff;
+}
+.scan-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .8rem;
+  color: #334155;
+  font-weight: 600;
+  cursor: pointer;
+}
+.scan-toggle input {
+  width: auto;
+  min-height: auto;
+  margin: 0;
+  accent-color: #a61c1f;
+}
+.scan-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+.scan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .82rem;
+}
+.scan-table th, .scan-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+  vertical-align: middle;
+}
+.scan-table th {
+  font-size: .72rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #64748b;
+  background: #f8fafc;
+}
+.scan-table tr.is-consult { opacity: .68; background: #fafafa; }
+.scan-table input[type=checkbox] { width: auto; min-height: auto; accent-color: #a61c1f; cursor: pointer; }
+.scan-table input[type=text], .scan-table input[type=time], .scan-table select {
+  padding: 4px 7px;
+  min-height: 30px;
+  font-size: .8rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #fff;
+}
+.scan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.scan-actions .btn-primary {
+  padding: 8px 18px;
+  background: linear-gradient(135deg,#7f1d1d,#a61c1f);
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  font-size: .86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.scan-actions .btn-primary:hover { opacity: .92; }
+.scan-actions .btn-secondary {
+  padding: 8px 14px;
+  background: #fff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── Course Assessment Tracker ─────────────────────────────── */
+.course-tracker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.course-assess-card {
+  margin-bottom: 0;
+}
+.course-assess-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.course-assess-title {
+  font-size: .95rem;
+  font-weight: 700;
+  color: #7f1d1d;
+}
+.course-assess-sub {
+  font-size: .78rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+.course-assess-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.assess-rollup-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: .74rem;
+  font-weight: 700;
+  background: #fef2f2;
+  color: #991b1e;
+  border: 1px solid #fecaca;
+}
+.assess-slot-row {
+  display: grid;
+  grid-template-columns: 62px minmax(112px,120px) minmax(78px,86px) minmax(56px,1fr) 108px;
+  gap: 5px;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid #f8fafc;
+}
+.assess-slot-row:last-child { border-bottom: none; }
+.assess-slot-label {
+  font-size: .79rem;
+  font-weight: 700;
+  color: #334155;
+}
+.assess-slot-row input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 4px 5px;
+  min-height: 29px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: .77rem;
+  font-family: inherit;
+  background: #fff;
+  color: #1e293b;
+}
+.assess-slot-row input:focus {
+  outline: none;
+  border-color: #dc2626;
+}
+.assess-marks-pair {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.assess-marks-pair input {
+  text-align: center;
+  min-width: 0;
+}
+.assess-marks-pair span {
+  font-size: .78rem;
+  color: #64748b;
+  font-weight: 600;
+}
+.assess-asgn-wrap {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #e2e8f0;
+}
+.assess-asgn-heading {
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: #64748b;
+  margin-bottom: 6px;
+}
+.assess-asgn-row {
+  display: grid;
+  grid-template-columns: auto 1fr 122px 110px auto;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 0;
+}
+.assess-asgn-row.is-done input[type=text] {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
+.assess-asgn-row input[type=checkbox] {
+  width: auto;
+  min-height: auto;
+  margin: 0;
+  accent-color: #a61c1f;
+  cursor: pointer;
+}
+.assess-asgn-row input[type=text],
+.assess-asgn-row input[type=date],
+.assess-asgn-row input[type=number] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 4px 5px;
+  min-height: 29px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: .77rem;
+  font-family: inherit;
+}
+.assess-asgn-del {
+  padding: 3px 8px;
+  border: 1px solid #fca5a5;
+  border-radius: 5px;
+  background: #fff;
+  color: #dc2626;
+  cursor: pointer;
+  font-size: .76rem;
+  font-weight: 700;
+}
+.assess-asgn-del:hover { background: #fef2f2; }
+.assess-asgn-add {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) 120px auto;
+  gap: 6px;
+  margin-top: 6px;
+  align-items: center;
+}
+.assess-asgn-add input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  min-height: 30px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: .78rem;
+  font-family: inherit;
+}
+.assess-asgn-add button {
+  padding: 5px 11px;
+  min-height: 30px;
+  background: linear-gradient(135deg,#7f1d1d,#a61c1f);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.assess-asgn-add button:hover { opacity: .92; }
+.manual-assess-details summary {
+  cursor: pointer;
+  font-size: .92rem;
+  color: #7f1d1d;
+  font-weight: 700;
+  list-style: none;
+}
+.manual-assess-details[open] summary {
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.sess-att-summary{font-size:.8rem;margin:2px 0 6px;color:#334155}
+.sess-att-summary.sess-ok{color:#166534}
+.sess-att-summary.sess-warn{color:#a16207}
+.sess-att-summary.sess-risk{color:#b91c1c;font-weight:700}
+.sess-att-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sess-att-row input[type=date]{padding:4px 5px;min-height:29px;border:1px solid #d1d5db;border-radius:6px;font-size:.77rem;font-family:inherit}
+.sess-att-btn{padding:4px 9px;min-height:29px;border:1px solid #d1d5db;border-radius:6px;background:#fff;font-size:.76rem;cursor:pointer}
+.sess-att-btn:hover{background:#f8fafc}
+.sess-history{margin-top:6px;font-size:.78rem}
+.sess-history summary{cursor:pointer;color:#64748b}
+.sess-history-row{display:flex;justify-content:space-between;align-items:center;padding:2px 0}
+.sess-work-row{padding:4px 0;border-bottom:1px solid #f1f5f9}
+.sess-work-head{display:grid;grid-template-columns:auto auto 1fr auto;gap:6px;align-items:center}
+.sess-work-detail{display:grid;grid-template-columns:122px 110px;gap:6px;margin:4px 0 0 22px}
+.sess-kind{font-size:.72rem;font-weight:700;color:#7f1d1d}
+.sess-work-row.is-done input[type=text]{text-decoration:line-through;color:#94a3b8}
+.sess-work-row input{min-width:0;box-sizing:border-box;padding:4px 5px;min-height:29px;border:1px solid #d1d5db;border-radius:6px;font-size:.77rem;font-family:inherit}
+.sess-work-row input[type=checkbox]{min-height:auto;accent-color:#a61c1f}
+.sess-add{grid-template-columns:110px minmax(90px,1fr) 120px auto}
+.sess-add select{min-height:30px;border:1px solid #d1d5db;border-radius:6px;font-size:.78rem}
+.tf-controls{display:grid;grid-template-columns:minmax(0,.6fr) repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:760px){.tf-controls{grid-template-columns:1fr}}
+.tf-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.tf-item{padding:14px 16px;border-radius:14px;background:var(--ivory-mid,#f7f1ea)}
+.tf-exam{margin:0 0 4px;font-size:.8rem;font-weight:700;color:var(--buet-wine-dark,#7f1d1d)}
+.tf-q,.tf-a{margin:0;white-space:pre-wrap;line-height:1.5;overflow-x:auto}
+.tf-q .katex-display,.tf-a .katex-display{margin:.4em 0;white-space:normal}
+.tf-reveal{margin-top:10px}
+.tf-a{margin-top:10px;padding-top:10px;border-top:1px dashed currentColor}
+:root[data-theme=dark] .tf-item{background:rgba(255,255,255,.06)}
+@media(max-width:600px){
+  .course-tracker-grid{grid-template-columns:1fr}
+  .assess-slot-row{grid-template-columns:64px 1fr 1fr}
+  .assess-asgn-row{grid-template-columns:auto 1fr auto}
+  .assess-asgn-add{grid-template-columns:1fr}
+  .sess-add{grid-template-columns:1fr}
+}
+</style>
+<link rel="stylesheet" href="styles/planner-theme.css">
+<link rel="stylesheet" href="styles/planner-glass.css">
+<link rel="stylesheet" href="styles/planner-dark.css">
+<link rel="stylesheet" href="styles/planner-refine.css">
+</head>
+<body>
+
+<header>
+  <div class="header-brand">
+    <img src="assets/buet-logo.png" alt="BUET Logo" class="buet-logo">
+    <div class="header-title-wrap">
+      <h1>BUET EEE Workspace</h1>
+      <span class="header-subtitle" id="header-subtitle">BUET EEE · L-1 T-1</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <select id="semester-select" aria-label="Select Semester"></select>
+    <span id="status"></span>
+    <svg class="theme-symbols" aria-hidden="true">
+      <symbol id="theme-icon-system" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+      <symbol id="theme-icon-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+      <symbol id="theme-icon-warm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="theme-icon-dark" viewBox="0 0 24 24"><path d="M20.5 15.1A8.5 8.5 0 0 1 8.9 3.5a8.5 8.5 0 1 0 11.6 11.6Z"/></symbol>
+    </svg>
+    <button type="button" id="theme-select" popovertarget="theme-options" aria-label="Appearance" title="Appearance">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><use id="theme-current-icon" href="#theme-icon-system"/></svg>
+      <svg class="theme-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div id="theme-options" popover role="group" aria-label="Appearance options">
+      <button type="button" data-appearance="system" aria-label="Match Windows" title="Match Windows" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#theme-icon-system"/></svg></button>
+      <button type="button" data-appearance="light" aria-label="Light" title="Light" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#theme-icon-light"/></svg></button>
+      <button type="button" data-appearance="warm" aria-label="Warm gray" title="Warm gray" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#theme-icon-warm"/></svg></button>
+      <button type="button" data-appearance="dark" aria-label="Dark" title="Dark" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#theme-icon-dark"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <button data-view="overview" class="active" aria-current="page">Today</button>
+  <button data-view="routine">Routine</button>
+  <button data-view="assessments">Assessments</button>
+  <button data-view="results">Results</button>
+  <button data-view="tuitions">Tuitions</button>
+  <button data-view="practice">Term Final Practice</button>
+  <button data-view="study">Study</button>
+  <button data-view="assistant">Assistant</button>
+  <button data-view="settings">Settings</button>
+</nav>
+
+<main>
+
+<!-- ═══════ OVERVIEW ═══════ -->
+<div id="view-overview" class="view active">
+  <section class="card today-summary" aria-labelledby="today-next">
+    <div><p id="today-date"></p><h2 id="today-next">No upcoming classes</h2></div>
+  </section>
+  <div class="counts-row" id="ov-counts"></div>
+  <div class="overview-grid">
+    <div class="card"><h3>Today's Classes</h3><ul id="ov-today"></ul></div>
+    <div class="card"><h3>Due Soon</h3><ul id="ov-upcoming"></ul></div>
+    <div class="card"><h3>Marks Recorded</h3><ul id="ov-ct-rollup"></ul></div>
+    <div class="card"><h3>Tuitions</h3><ul id="ov-tuitions"></ul></div>
+  </div>
+  <details class="card planner-panel">
+    <summary>Windows reminders</summary>
+    <p>Get Windows notifications for the active semester and tuition payments while the planner is open or minimized.</p>
+    <div class="reminder-options">
+      <label><input type="checkbox" id="reminders-classes"> Classes and timetable changes</label>
+      <label><input type="checkbox" id="reminders-tests"> Tests and exams</label>
+      <label><input type="checkbox" id="reminders-assignments"> Assignment deadlines</label>
+      <label><input type="checkbox" id="reminders-tuitions"> Tuition payments</label>
+    </div>
+    <button type="button" id="reminder-test" class="planner-button">Send test notification</button>
+    <output id="reminder-feedback" aria-live="polite"></output>
+  </details>
+</div>
+
+<!-- ═══════ ROUTINE ═══════ -->
+<div id="view-routine" class="view">
+  <h2 class="view-title">Weekly routine</h2>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <h3 style="margin-bottom:0">Weekly Timetable</h3>
+      <div class="planner-actions">
+        <button type="button" id="week-prev" class="planner-button" aria-label="Previous week">←</button>
+        <strong id="routine-week" aria-live="polite"></strong>
+        <button type="button" id="week-next" class="planner-button" aria-label="Next week">→</button>
+        <button type="button" id="week-current" class="planner-button">This week</button>
+      </div>
+    </div>
+    <div class="tt-scroll" id="routine-grid"></div>
+    <section id="routine-changes-wrap" hidden>
+      <h4>Changes this week</h4>
+      <ul id="routine-changes" class="planner-list"></ul>
+    </section>
+  </div>
+  <div class="card" id="scan-review-card" style="display:none">
+    <div class="scan-review-header">
+      <div class="scan-review-meta">
+        <img id="scan-thumb" class="scan-thumb" alt="Uploaded routine preview">
+        <div>
+          <h3 style="margin-bottom:2px">Scanned Routine Preview</h3>
+          <div id="scan-summary" class="scan-hint" style="margin-top:0"></div>
+        </div>
+      </div>
+      <div id="scan-sem-switch"></div>
+    </div>
+    <div class="scan-toolbar" id="scan-toolbar"></div>
+    <div class="scan-table-wrap">
+      <table class="scan-table">
+        <thead><tr><th>Add</th><th>Course</th><th>Day</th><th>Start</th><th>End</th><th>Place / Note</th></tr></thead>
+        <tbody id="scan-tbody"></tbody>
+      </table>
+    </div>
+    <div class="scan-actions">
+      <button type="button" id="scan-apply-btn" class="btn-primary">Add Selected to Routine</button>
+      <label class="scan-toggle"><input type="checkbox" id="scan-replace-chk"> Replace regular timetable</label>
+      <button type="button" id="scan-dismiss-btn" class="btn-secondary">Dismiss</button>
+    </div>
+  </div>
+  <div class="routine-manage-grid">
+    <div class="card" id="routine-scan-card">
+      <h3>Scan Routine Image</h3>
+      <div id="scan-dropzone" class="scan-dropzone" tabindex="0" role="button" aria-label="Upload, drop, or paste routine image to scan">
+        <div style="font-weight:700;color:#1e293b;font-size:.88rem">Drop, upload, or paste (Ctrl+V) routine image</div>
+        <div class="scan-hint">PNG or JPG timetable screenshot — scanned offline on Windows</div>
+        <div class="scan-btn-row">
+          <button type="button" id="scan-choose-btn" class="scan-dropzone-btn">Choose Routine Image</button>
+          <button type="button" id="scan-paste-btn" class="scan-paste-btn">Paste Image</button>
+        </div>
+        <input type="file" id="routine-image-input" accept="image/*" style="display:none">
+      </div>
+      <div id="scan-status" class="scan-status"></div>
+    </div>
+    <div class="card">
+      <h3>Add Extra Class</h3>
+      <form id="routine-form">
+        <label><span>Course</span><select name="course" required></select></label>
+        <label><span>Date</span><input type="date" name="date" required></label>
+        <div class="form-row">
+          <label><span>Start Time</span><input type="time" name="start" required></label>
+          <label><span>End Time</span><input type="time" name="end" required></label>
+        </div>
+        <label><span>Place</span><input type="text" name="place" placeholder="e.g. R235 or Make-up"></label>
+        <button type="submit">Add Extra Class</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<dialog id="routine-occurrence" class="planner-dialog" aria-labelledby="routine-dialog-title">
+  <form id="routine-occurrence-form">
+    <h3 id="routine-dialog-title">Change class</h3>
+    <p id="routine-dialog-detail"></p>
+    <label><span>Change</span><select name="operation">
+      <option value="move">Move this occurrence</option>
+      <option value="cancel">Cancel this occurrence</option>
+      <option value="series">Edit the regular timetable</option>
+    </select></label>
+    <fieldset id="routine-move-fields">
+      <label id="routine-move-date"><span>Date</span><input type="date" name="date" required></label>
+      <div class="form-row">
+        <label><span>Start</span><input type="time" name="start" required></label>
+        <label><span>End</span><input type="time" name="end" required></label>
+      </div>
+      <label><span>Room</span><input name="place" type="text"></label>
+    </fieldset>
+    <output id="routine-dialog-error" aria-live="polite"></output>
+    <div class="planner-actions">
+      <button type="submit">Save change</button>
+      <button type="button" id="routine-dialog-close" class="planner-button">Close</button>
+      <button type="button" id="routine-remove-series" class="planner-button">Remove from routine</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ═══════ ASSESSMENTS ═══════ -->
+<div id="view-assessments" class="view">
+  <h2 class="view-title">Assessments</h2>
+  <div class="workspace-grid">
+    <details class="card planner-panel" id="study-panel">
+      <summary>Study plans</summary>
+      <form id="study-form">
+        <label><span>Test or exam</span><select id="study-test" required></select></label>
+        <fieldset><legend>Handbook chapters</legend>
+          <div id="study-chapters" class="chapter-checks"></div>
+          <p id="study-no-chapters">Choose a test for a course with a chapter list.</p>
+        </fieldset>
+        <div class="form-row">
+          <label><span>Study days (up to 14)</span><input type="number" id="study-days" value="3" min="1" max="14" required></label>
+          <label><span>Minutes per session</span><input type="number" id="study-minutes" value="25" min="10" max="120" required></label>
+        </div>
+        <button type="submit" id="study-save" disabled>Save study plan</button>
+        <output id="study-feedback" aria-live="polite"></output>
+      </form>
+      <div id="study-plans"></div>
+    </details>
+    <details class="card planner-panel" id="grade-panel">
+      <summary>Marks breakdown</summary>
+      <label class="handbook-field"><span>Course</span><select id="grade-course"></select></label>
+      <ul id="grade-summary" class="planner-list"></ul>
+      <form id="grade-settings">
+        <div class="form-row">
+          <label><span>Class tests counted</span><select id="grade-best">
+            <option value="0">All class tests</option><option value="3">Best 3</option><option value="2">Best 2</option><option value="1">Best 1</option>
+          </select></label>
+          <label><span>CT component points (optional)</span><input type="number" id="grade-points" min="0" max="1000" step="0.01"></label>
+        </div>
+        <button type="submit">Save grading rule</button>
+        <p class="scan-hint">The adjusted total uses recorded marks. Set the class-test rule from your course outline.</p>
+      </form>
+      <div id="ct-target" class="ct-target" hidden>
+        <label class="handbook-field"><span>CT target</span><select id="ct-target-level"></select></label>
+        <p id="ct-target-result" class="ct-target-result" aria-live="polite"></p>
+        <p class="scan-hint">Uses only your CT marks and the counting rule above. Term final marks are never published, so this is a pace check, not a grade.</p>
+      </div>
+    </details>
+  </div>
+  <div id="course-tracker-grid" class="course-tracker-grid"></div>
+  <details class="card manual-assess-details" id="manual-assessments-wrap">
+    <summary>Other Exams &amp; Manual Entries <span class="scan-hint">(term final dates, custom events, or marks a teacher shares)</span></summary>
+    <div class="workspace-grid">
+      <div>
+        <div class="card">
+          <h3>Add Assessment / Event</h3>
+          <form id="event-form">
+            <label><span>Course</span><select name="course" required></select></label>
+            <label><span>Type</span><select name="type" required><option value="ct">Class Test</option><option value="lab">Lab Test</option><option value="assignment">Assignment</option><option value="exam">Exam</option><option value="other">Other</option></select></label>
+            <label><span>Title</span><input type="text" name="title" required></label>
+            <div class="form-row">
+              <label><span>Date</span><input type="date" name="date" required></label>
+              <label><span>Time</span><input type="time" name="time"></label>
+            </div>
+            <label><span>Place</span><input type="text" name="place"></label>
+            <button type="submit">Add Event</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Add Mark</h3>
+          <form id="mark-form">
+            <label><span>Course</span><select name="course" required></select></label>
+            <label><span>Title</span><input type="text" name="title" required></label>
+            <div class="form-row">
+              <label><span>Earned</span><input type="number" name="earned" step="any" min="0" required></label>
+              <label><span>Total (positive)</span><input type="number" name="total" step="any" min="0.01" required></label>
+            </div>
+            <label><span>Date</span><input type="date" name="date" required></label>
+            <button type="submit">Add Mark</button>
+            <div class="totals" id="mark-totals"></div>
+          </form>
+        </div>
+      </div>
+      <div>
+        <div class="card"><h3>Assessments</h3><div id="event-list"></div></div>
+        <div class="card"><h3>Marks</h3><div id="mark-list"></div></div>
+      </div>
+    </div>
+  </details>
+</div>
+
+<!-- ═══════ RESULTS (CGPA) ═══════ -->
+<section id="view-results" class="view" aria-labelledby="results-heading">
+  <h2 id="results-heading" class="view-title">Results</h2>
+  <div class="counts-row" id="cgpa-counts"></div>
+  <div class="cgpa-tools">
+    <div class="card">
+      <h3>Target CGPA</h3>
+      <form id="cgpa-target-form">
+        <div class="form-row">
+          <label><span>Target</span><input type="number" id="cgpa-target" min="0.01" max="4" step="0.01" placeholder="3.80"></label>
+          <button type="submit">Plan</button>
+        </div>
+      </form>
+      <p id="cgpa-plan" class="cgpa-plan" aria-live="polite"></p>
+      <p id="cgpa-min-note" class="cgpa-note" hidden>BUET needs CGPA 2.20 to graduate.</p>
+    </div>
+    <div class="card">
+      <h3>Import a grade sheet</h3>
+      <p class="cgpa-hint">Copy the course table from your result page and paste it, or pick a screenshot of it. Grades come out only after the term ends; term final marks are never shown.</p>
+      <form id="cgpa-import-form">
+        <label><span>Term</span><select id="cgpa-import-term"><option value="">Detect from course numbers</option></select></label>
+        <label><span>Pasted text</span><textarea id="cgpa-import-text" rows="4" placeholder="EEE 101  Electrical Circuits I  3.00  A+  4.00"></textarea></label>
+        <div class="form-row">
+          <button type="button" id="cgpa-import-paste">Import text</button>
+          <label class="planner-button cgpa-file">Screenshot&hellip;<input type="file" id="cgpa-import-image" accept="image/png,image/jpeg,image/bmp" hidden></label>
+        </div>
+      </form>
+      <p id="cgpa-import-status" class="cgpa-hint" aria-live="polite"></p>
+    </div>
+  </div>
+  <div id="cgpa-terms" class="cgpa-terms"></div>
+</section>
+
+<!-- ═══════ TUITIONS ═══════ -->
+<div id="view-tuitions" class="view">
+  <h2 class="view-title">Tuitions</h2>
+  <div class="workspace-grid">
+    <div class="card">
+      <h3>Add Tuition</h3>
+      <form id="tuition-form">
+        <label><span>Student / Tuition Name</span><input type="text" name="name" placeholder="e.g. Class 10 — Dhanmondi" required></label>
+        <label><span>Subject / Note</span><input type="text" name="subject" placeholder="e.g. Physics &amp; Math (optional)"></label>
+        <div class="form-row">
+          <label><span>Payment Amount (&#2547;)</span><input type="number" name="amount" step="any" min="0" placeholder="12000" required></label>
+          <label><span>Days per Payment Cycle</span><input type="number" name="cycleDays" min="1" step="1" placeholder="12" value="12" required></label>
+        </div>
+        <button type="submit">Add Tuition</button>
+      </form>
+    </div>
+    <div>
+      <div id="tuition-list"></div>
+    </div>
+  </div>
+</div>
+
+<section id="view-practice" class="view" aria-labelledby="practice-heading">
+  <h2 id="practice-heading">Term Final Practice</h2>
+  <div class="card tf-controls">
+    <label class="handbook-field"><span>Term</span><select id="tf-term"></select></label>
+    <label class="handbook-field"><span>Course</span><select id="tf-course"></select></label>
+    <label class="handbook-field"><span>Chapter</span><select id="tf-chapter"></select></label>
+    <label class="handbook-field"><span>Lesson</span><select id="tf-lesson"></select></label>
+  </div>
+  <p id="tf-status" class="status" role="status" aria-live="polite"></p>
+  <ol id="tf-questions" class="tf-list"></ol>
+</section>
+
+<section id="view-study" class="view" aria-labelledby="study-heading">
+  <h2 id="study-heading" class="view-title">Study</h2>
+  <div class="learn-tabs" role="tablist" aria-label="Study">
+    <button type="button" role="tab" data-study-tab="sections" class="is-on" aria-selected="true">Topics</button>
+    <button type="button" role="tab" data-study-tab="sessions" aria-selected="false">Lessons</button>
+    <button type="button" role="tab" data-study-tab="knowledge" aria-selected="false">My notes</button>
+  </div>
+  <div data-study-pane="sections">
+    <div class="counts-row" id="study-counts"></div>
+    <div class="card study-setup">
+      <div class="form-row">
+        <label><span>Term</span><select id="study-term"></select></label>
+        <label><span>Course</span><select id="study-course"></select></label>
+        <label class="study-root"><span>Course files folder (optional)</span><input type="text" id="study-root" maxlength="400" placeholder="A folder with your slides or books, if you have one"></label>
+        <button type="button" id="study-root-save" class="planner-button">Save folder</button>
+        <button type="button" id="study-map-toggle" class="planner-button" aria-expanded="false">Show map</button>
+      </div>
+      <p id="study-status" class="cgpa-hint" role="status" aria-live="polite"></p>
+    </div>
+    <div id="study-map" class="card study-map" hidden></div>
+    <ol id="study-topics" class="study-topics"></ol>
+  </div>
+  <div data-study-pane="sessions" id="learn-pane-sessions" hidden>
+    <div class="learn-layout">
+      <aside class="card learn-sidebar">
+        <button type="button" id="learn-new">New lesson</button>
+        <input type="search" id="learn-search" placeholder="Search lessons" aria-label="Search lessons">
+        <div id="learn-session-list"></div>
+      </aside>
+      <div id="learn-main" class="learn-main"></div>
+    </div>
+    <p id="learn-status" class="cgpa-hint" role="status" aria-live="polite"></p>
+  </div>
+  <div data-study-pane="knowledge" id="learn-pane-knowledge" hidden>
+    <div class="card learn-ktools">
+      <div class="form-row">
+        <button type="button" id="knowledge-import">Add notes from a file</button>
+        <input type="file" id="knowledge-file" multiple hidden accept=".txt,.md,.markdown,.tex,.pdf,.rst,.org,.adoc">
+        <label><span>Folder (optional)</span><input type="text" id="knowledge-folder-in" maxlength="60" placeholder="e.g. EEE 205"></label>
+        <input type="search" id="knowledge-search" placeholder="Search notes" aria-label="Search notes">
+        <div class="learn-seg"><button type="button" class="learn-seg-btn is-on" data-kview="list">List</button><button type="button" class="learn-seg-btn" data-kview="graph">Graph</button></div>
+      </div>
+      <p class="cgpa-hint"><span id="knowledge-counts"></span>. Drop a PDF or text file here to add its notes. Graph shows how your ideas link together.</p>
+      <p id="knowledge-status" class="cgpa-hint" role="status" aria-live="polite"></p>
+    </div>
+    <div id="knowledge-pick" class="card learn-pickbar planner-actions" hidden></div>
+    <div id="knowledge-body"></div>
+  </div>
+  <div id="study-draw" class="study-draw" hidden></div>
+  <aside id="learn-side" class="learn-side card" hidden aria-label="Side questions">
+    <div class="learn-side-head"><strong>Side question</strong><button type="button" id="learn-side-close" class="planner-button" aria-label="Close">×</button></div>
+    <div id="learn-side-log" class="learn-side-log"></div>
+    <form id="learn-side-form"><textarea id="learn-side-input" rows="2" maxlength="2000" placeholder="Ask about this step (Enter sends)"></textarea></form>
+  </aside>
+  <div id="learn-selbar" class="learn-selbar" hidden><button type="button" id="learn-sel-ask">Ask</button><button type="button" id="learn-sel-cite">Cite</button></div>
+  <dialog id="learn-review" class="planner-dialog" aria-labelledby="learn-review-heading">
+    <form id="learn-review-form" method="dialog">
+      <h3 id="learn-review-heading">Save to knowledge</h3>
+      <p class="cgpa-hint" id="learn-review-hint"></p>
+      <label><span>Claims</span><textarea id="learn-review-claims" rows="10" maxlength="8000"></textarea></label>
+      <label id="learn-review-confusions-wrap"><span>Still unclear</span><textarea id="learn-review-confusions" rows="3" maxlength="1500"></textarea></label>
+      <div class="planner-actions">
+        <button type="submit">Save</button>
+        <button type="button" id="learn-review-cancel" class="planner-button">Discard</button>
+      </div>
+    </form>
+  </dialog>
+</section>
+
+<section id="view-assistant" class="view" aria-labelledby="assistant-heading">
+  <div class="card assistant-panel">
+    <div class="assistant-toolbar">
+      <h2 id="assistant-heading">Assistant</h2>
+      <button type="button" id="assistant-clear" class="planner-button" disabled>New chat</button>
+    </div>
+    <div class="assistant-connections">
+      <label class="handbook-field"><span>Mode</span>
+        <select id="assistant-provider">
+          <option value="offline" selected>Offline commands</option>
+          <option value="local">Local Qwen (Ollama)</option>
+        </select>
+      </label>
+      <button type="button" id="assistant-settings" class="planner-button">Set up local AI</button>
+    </div>
+    <div id="assistant-status" class="assistant-status" role="status"></div>
+    <p id="assistant-disclosure" class="assistant-disclosure"></p>
+    <div id="assistant-options" class="assistant-options">
+      <label><input type="checkbox" id="assistant-context" checked> Include schedule, deadlines, and study plans</label>
+    </div>
+    <div id="assistant-examples" class="planner-actions"></div>
+    <div id="assistant-transcript" role="log" aria-label="Chat messages" tabindex="0" hidden></div>
+    <form id="assistant-form">
+      <label for="assistant-prompt"><span>Message</span></label>
+      <textarea id="assistant-prompt" rows="3" maxlength="1800" required placeholder="Ask about your coursework or planner"></textarea>
+      <div class="planner-actions">
+        <button type="submit" id="assistant-send" disabled>Send</button>
+        <button type="button" id="assistant-undo" class="planner-button" hidden>Undo last change</button>
+        <output id="assistant-feedback" aria-live="polite"></output>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section id="view-settings" class="view" aria-labelledby="settings-heading">
+  <h2 id="settings-heading" class="view-title">Settings</h2>
+  <div class="settings-grid">
+    <section class="card" aria-labelledby="backup-heading">
+      <h3 id="backup-heading">Backups</h3>
+      <p class="cgpa-hint">Save your planner and study data to a JSON file, or restore an existing backup.</p>
+      <div class="planner-actions">
+        <button type="button" id="export-btn" class="planner-button">Export JSON</button>
+        <button type="button" id="import-btn" class="planner-button">Import JSON</button>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="local-ai-heading">
+      <h3 id="local-ai-heading">Local AI for Assistant</h3>
+      <p class="cgpa-hint">Use Qwen through Ollama. Once installed, it runs on this computer without an account.</p>
+      <div id="assistant-provider-actions" class="planner-actions">
+        <button type="button" id="assistant-setup" class="planner-button" hidden>Get Ollama</button>
+        <button type="button" id="assistant-refresh" class="planner-button">Check connection</button>
+      </div>
+      <p id="assistant-local-status" class="cgpa-hint" role="status"></p>
+    </section>
+  </div>
+  <h3 class="settings-subheading">AI tutor for Study</h3>
+  <p id="learn-settings-status" class="cgpa-hint" role="status"></p>
+  <div id="learn-settings"></div>
+</section>
+
+</main>
+
+<script src="scripts/bsd-store.js"></script>
+<script src="scripts/handbooks-manifest.js"></script>
+<script src="scripts/planner-tools.js"></script>
+<script src="scripts/sessional.js"></script>
+<script src="scripts/tuitions.js"></script>
+<script src="scripts/routine-scan.js"></script>
+<script src="scripts/app.js"></script>
+<script src="scripts/cgpa.js"></script>
+<script src="scripts/study-catalog.js"></script>
+<script src="scripts/ai-setup.js"></script>
+<script src="scripts/study-draw.js"></script>
+<script src="scripts/study.js"></script>
+<script src="scripts/learn-store.js"></script>
+<script src="scripts/learn.js"></script>
+<script src="scripts/learn-knowledge.js"></script>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="scripts/term-finals.js"></script>
+<script src="scripts/term-final-practice.js"></script>
+<script src="scripts/planner-actions.js"></script>
+<script src="scripts/assistant-nlu.js"></script>
+<script src="scripts/assistant.js"></script>
+<script src="scripts/planner-motion.js"></script>
+<script src="scripts/welcome-tour.js"></script>
+</body>
+</html>

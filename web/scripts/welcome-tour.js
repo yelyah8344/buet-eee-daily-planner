@@ -304,7 +304,7 @@
         <div class="wt-glow" aria-hidden="true"></div>
         <img src="assets/buet-logo.png" alt="" class="wt-logo">
         <p class="wt-kicker">BUET EEE</p>
-        <h2 id="wt-title">${window.PLANNER_WEB ? "Welcome to<br>BUET EEE Workspace" : "Welcome to your<br>Workspace"}</h2>
+        <h2 id="wt-title">Welcome to<br>BUET EEE Workspace</h2>
         <p class="wt-lead">Need help on any page? Press the <b>Guide</b> button in the bottom corner. It shows you what to do, and where.</p>
         <div class="wt-guide-demo" aria-hidden="true"><span class="wt-guide-q">?</span><span>Guide</span></div>
         <div class="wt-actions">

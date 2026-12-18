@@ -21,13 +21,13 @@ Plan classes, assessments, marks, attendance, tuitions, and results. New profile
 3. Click a class in the timetable to move or cancel one occurrence or edit its recurring time. The Dashboard reflects the changes.
 4. Use **Assessments** for test dates, lab work, attendance, assignments, and marks. Use **Results** for letter grades, semester GPA, and CGPA.
 
-![Routine demo showing a pasted BUET timetable and the editable review before import](docs/demos/routine-paste.png)
+![Weekly routine with routine image scanning and extra classes](docs/demos/routine-paste.png)
 
 ## Results and CGPA
 
 Open **Results** to enter grades or import them from a copied result table or screenshot. The app calculates term GPA and CGPA, and can show what you need to reach a target. The demo uses sample grades.
 
-![Results demo importing sample grades and calculating GPA and CGPA](docs/demos/results.png)
+![Results page for grades, GPA and CGPA](docs/demos/results.png)
 
 ## Study
 
@@ -40,7 +40,7 @@ Inspired by [LearnHarness](https://github.com/amosblomqvist/learnharness) by Amo
 
 [1-1 handbooks](handbooks/l1t1) · [1-2 handbooks](handbooks/l1t2) · [2-1 handbooks](handbooks/l2t1) · [2-2 handbooks](handbooks/l2t2)
 
-![Study demo showing the topic list and prerequisite map](docs/demos/study.png)
+![Academics page with past question analytics](docs/demos/study.png)
 
 ## Accounts and encrypted sync
 
@@ -69,13 +69,13 @@ Open **Settings** to connect an AI or export and import planner JSON. Open the a
 
 Cloud requests send session content to the provider you select. API keys stay on your PC and are omitted from planner exports.
 
-![Warm gray Settings demo showing the appearance icons, JSON backups, and AI setup](docs/demos/settings.png)
+![Settings with JSON backups and AI setup](docs/demos/settings.png)
 
 ## Practice with past exam questions
 
 Open **Academics → Term Final Practice** and choose a term, course, chapter, and lesson. Attempt the question first, then select **Show answer** to check the final result. You can also save question sets, start timed mocks, and track mistakes for revision.
 
-![Term Final Practice demo revealing an answer to a past exam question](docs/demos/term-final-practice.png)
+![Term Final Practice question bank filters](docs/demos/term-final-practice.png)
 
 ## Back up or build
 
@@ -96,4 +96,4 @@ The installer is generated under `src-tauri/target/release/bundle/nsis/`.
 - [`web/`](web) contains the app page, JavaScript, styles, and visual assets.
 - [`src-tauri/`](src-tauri) contains the Windows desktop shell and installer configuration.
 - [`handbooks/`](handbooks) holds the full course PDFs, grouped by semester.
-- [`tests/`](tests) covers planner and Study behavior. [`docs/demos/`](docs/demos) holds the walkthroughs.
+- [`tests/`](tests) covers planner and Study behavior. [`docs/demos/`](docs/demos) holds the screenshots.

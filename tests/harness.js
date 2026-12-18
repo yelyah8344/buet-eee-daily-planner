@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const SCRIPTS_DIR = path.join(__dirname, "..", "web", "scripts");
+const ROOT = path.join(__dirname, "..", "web");
 
 // A stub that absorbs any DOM access: every property is another stub, calls
 // return stubs, it iterates as empty and stringifies as "".
@@ -79,9 +79,9 @@ function boot({ storage = {}, scripts, globals = {} } = {}) {
 
   const files = scripts || ["bsd-store.js", "planner-tools.js", "sessional.js", "app.js", "cgpa.js", "planner-actions.js", "assistant-nlu.js", "assistant.js"];
   for (const file of files) {
-    vm.runInContext(fs.readFileSync(path.join(SCRIPTS_DIR, file), "utf8"), context, { filename: file });
+    vm.runInContext(fs.readFileSync(path.join(ROOT, "scripts", file), "utf8"), context, { filename: file });
   }
   return { window, localStorage, snapshot: captured.snapshot, apply: captured.apply };
 }
 
-module.exports = { boot, stub, MemoryStorage };
+module.exports = { boot, stub, MemoryStorage, ROOT };

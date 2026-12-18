@@ -36,24 +36,21 @@
     return typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
   }
 
-  function bookEntry(sem, course, file) {
-    return window.BUET_HANDBOOKS?.[sem]?.[course]?.chapters.find(entry => entry.file === file);
-  }
-
   function normalize(raw) {
     const data = isRecord(raw) ? raw : {};
     return {
       changes: records(data.changes).filter(x => typeof x.sem === "string" && typeof x.id === "string" &&
         validDate(x.originalDate) && (x.cancelled === true || (validDate(x.date) && validTime(x.start) &&
         validTime(x.end) && x.start < x.end && typeof x.place === "string"))),
+      // Keep saved plans in older backups and in account sync.
       plans: records(data.plans).filter(x => typeof x.sem === "string" && typeof x.event === "string" &&
         typeof x.course === "string" && Array.isArray(x.files) && x.files.length > 0 &&
         x.files.every(file => typeof file === "string") && Number.isInteger(x.days) && x.days >= 1 &&
         x.days <= 14 && Number.isInteger(x.minutes) && x.minutes >= 10 && x.minutes <= 120 &&
         Array.isArray(x.done)).map(x => ({ ...x, done: x.done.filter(i => Number.isInteger(i) && i >= 0 && i < x.days) })),
       grades: records(data.grades).filter(x => typeof x.sem === "string" && typeof x.course === "string" &&
-        Number.isInteger(x.bestCt) && x.bestCt >= 0 && x.bestCt <= 4 &&
-        Number.isFinite(x.ctPoints) && x.ctPoints >= 0 && x.ctPoints <= 1000),
+        Number.isInteger(x.bestCt) && x.bestCt >= 0 && x.bestCt <= 4)
+        .map(({ ctPoints, ...x }) => x),
       reminders: Object.fromEntries(Object.keys(defaults).map(key => [key, data.reminders?.[key] === true]))
     };
   }
@@ -168,22 +165,11 @@
         course: short(event.course), title: short(event.title), kind: event.type,
         date: event.date, time: event.time, room: short(event.place)
       }));
-    const tests = testOptions(snapshot);
-    const studyPlans = state.plans.filter(plan => plan.sem === snapshot.sem).flatMap(plan => {
-      const event = tests.find(test => eventKey(test) === plan.event);
-      if (!event || event.date < today || event.date > through) return [];
-      return [{
-        course: short(event.course), test: short(event.title), testDate: event.date,
-        plannedDays: plan.days, minutesPerSession: plan.minutes, completedSessions: new Set(plan.done).size,
-        chapters: plan.files.slice(0, 8).map(file => short(bookEntry(plan.sem, plan.course, file)?.label)).filter(Boolean)
-      }];
-    });
     return {
       semester: snapshot.sem, today, localTime: now.toTimeString().slice(0, 5), through,
       nextClass: next ? classRecord(next) : null,
       classes: classes.slice(0, 55), classCount: classes.length,
-      deadlines: deadlines.slice(0, 15), deadlineCount: deadlines.length,
-      studyPlans: studyPlans.slice(0, 5)
+      deadlines: deadlines.slice(0, 15), deadlineCount: deadlines.length
     };
   }
 
@@ -194,14 +180,7 @@
     byId("today-date").textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
     byId("today-next").textContent = next ? next.course + " · " + (next.date === today ? "Today" : dateLabel(next.date)) +
       " at " + next.start + (next.place ? " · " + next.place : "") : "No upcoming classes";
-    const due = pendingEvents(snapshot).filter(e => (e.date >= today && e.date <= shiftDate(today, 14)) ||
-      (e.date < today && e.type === "assignment"));
-    const dueList = byId("ov-upcoming");
-    dueList.replaceChildren(...due.slice(0, 8).map(e => item(
-      (e.date < today ? "Overdue · " : "") + dateLabel(e.date) + (e.time ? " " + e.time : "") +
-      " · " + e.course + " · " + e.title + (e.place ? " · " + e.place : "")
-    )));
-    if (!due.length) dueList.append(item("Nothing due in the next two weeks."));
+    window.PlannerDashboard?.render(snapshot, today, pendingEvents(snapshot));
   }
 
   function renderChanges(snapshot, start) {
@@ -226,115 +205,15 @@
     byId("routine-changes-wrap").hidden = !list.children.length;
   }
 
-  function testOptions(snapshot) {
-    return pendingEvents(snapshot).filter(e => ["ct", "lab", "exam"].includes(e.type));
-  }
-
-  function fillPlanChapters(snapshot) {
-    const event = testOptions(snapshot).find(e => eventKey(e) === byId("study-test").value);
-    const plan = event && state.plans.find(x => x.sem === snapshot.sem && x.event === eventKey(event));
-    const chapters = event && window.BUET_HANDBOOKS?.[snapshot.sem]?.[event.course]?.chapters || [];
-    const list = byId("study-chapters");
-    list.replaceChildren(...chapters.map(chapter => {
-      const label = document.createElement("label");
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.value = chapter.file;
-      checkbox.checked = !!plan?.files.includes(chapter.file);
-      label.append(checkbox, document.createTextNode(" " + chapter.label));
-      return label;
-    }));
-    byId("study-no-chapters").hidden = chapters.length > 0;
-    byId("study-save").disabled = !chapters.length;
-    byId("study-days").value = plan?.days ?? 3;
-    byId("study-minutes").value = plan?.minutes ?? 25;
-  }
-
-  function renderPlans(snapshot, refreshPicker = true) {
-    const tests = testOptions(snapshot);
-    const today = dateString(new Date());
-    if (refreshPicker) {
-      const picker = byId("study-test");
-      const previous = picker.value;
-      setOptions(picker, tests.filter(e => e.date >= today).map(e => [
-        eventKey(e), e.course + " · " + e.title + " · " + e.date
-      ]), "Choose a scheduled test");
-      if (previous !== picker.value || byId("study-chapters").dataset.sem !== snapshot.sem) fillPlanChapters(snapshot);
-      byId("study-chapters").dataset.sem = snapshot.sem;
-    }
-    const plans = byId("study-plans");
-    plans.replaceChildren();
-    for (const plan of state.plans.filter(x => x.sem === snapshot.sem)) {
-      const event = tests.find(e => eventKey(e) === plan.event);
-      const section = document.createElement("section");
-      const heading = document.createElement("h4");
-      heading.textContent = event ? event.course + " · " + event.title : plan.course + " · Unscheduled test";
-      const controls = action("Remove plan", () => {
-        if (!upsert("plans", x => x.sem === plan.sem && x.event === plan.event, null)) return;
-        fillPlanChapters(snapshot);
-        renderPlans(snapshot, false);
-      });
-      section.append(heading, controls);
-      if (event) {
-        const list = document.createElement("ul");
-        list.className = "planner-list";
-        let pageOffset = 0;
-        const chapterRanges = [];
-        for (const file of plan.files) {
-          const entry = bookEntry(plan.sem, plan.course, file);
-          if (!entry) continue;
-          chapterRanges.push({ file, entry, first: pageOffset, end: pageOffset + entry.pages });
-          pageOffset += entry.pages;
-        }
-        const sessionCount = Math.min(plan.days, pageOffset);
-        for (let i = 0; i < sessionCount; i++) {
-          const date = shiftDate(event.date, i - sessionCount + (plan.sameDay ? 1 : 0));
-          const first = Math.floor(i * pageOffset / sessionCount);
-          const end = Math.floor((i + 1) * pageOffset / sessionCount);
-          const links = chapterRanges.filter(chapter => chapter.first < end && chapter.end > first).map(chapter => {
-            const from = Math.max(first, chapter.first) - chapter.first + 1;
-            const to = Math.min(end, chapter.end) - chapter.first;
-            const pages = from === to ? "p. " + from : "pp. " + from + "–" + to;
-            const span = document.createElement("span");
-            span.textContent = chapter.entry.label + " · " + pages;
-            return span;
-          });
-          const done = plan.done.includes(i);
-          const button = action(done ? "Done" : "Mark done", () => {
-            const updated = { ...plan, done: done ? plan.done.filter(index => index !== i) : [...plan.done, i] };
-            if (upsert("plans", x => x.sem === plan.sem && x.event === plan.event, updated)) renderPlans(snapshot, false);
-          });
-          button.setAttribute("aria-pressed", String(done));
-          list.append(item(dateLabel(date) + " · " + plan.minutes + " min", ...links, button));
-        }
-        section.append(list);
-      }
-      plans.append(section);
-    }
-  }
-
-  function savePlan(event, snapshot, files, days, minutes) {
-    const key = eventKey(event);
-    const current = state.plans.find(x => x.sem === snapshot.sem && x.event === key);
-    const today = dateString(new Date());
-    const sameDay = event.date === today;
-    while (days > 1 && shiftDate(event.date, -days) < today) days -= 1;
-    return upsert("plans", x => x.sem === snapshot.sem && x.event === key, {
-      sem: snapshot.sem, event: key, course: event.course, files, days, minutes, sameDay,
-      done: current && current.days === days && JSON.stringify(current.files) === JSON.stringify(files) ? current.done : []
-    });
-  }
-
   function fillGradeInputs(snapshot) {
     const course = byId("grade-course").value;
     const config = state.grades.find(x => x.sem === snapshot.sem && x.course === course);
     const slots = snapshot.courses.find(c => c.code === course);
     byId("grade-best").value = config?.bestCt || 0;
-    byId("grade-points").value = config?.ctPoints || "";
     byId("grade-settings").hidden = !slots?.ctCount;
   }
 
-  function courseMarkSummary(course, marks, bestCt, ctPoints) {
+  function courseMarkSummary(course, marks, bestCt) {
     const valid = marks.filter(mark => Number.isFinite(mark.earned) && Number.isFinite(mark.total) &&
       mark.total > 0 && mark.earned >= 0 && mark.earned <= mark.total);
     const slotNumbers = (type, count) => Array.from({ length: count }, (_, index) =>
@@ -348,16 +227,14 @@
     const counted = cts.sort((a, b) => b.earned / b.total - a.earned / a.total).slice(0, count);
     const sum = (entries, key) => entries.reduce((total, mark) => total + mark[key], 0);
     const possible = sum(counted, "total");
-    const scaledPossible = ctPoints && count ? ctPoints * counted.length / count : possible;
-    const scaledEarned = possible ? sum(counted, "earned") * scaledPossible / possible : 0;
     return {
       earned: sum(valid, "earned"),
       total: sum(valid, "total"),
       ungradedCt: course.ctCount - cts.length,
       ungradedLab: labKeys.filter(key => !bySlot.has(key)).length,
       countedCt: counted.length,
-      adjustedEarned: sum(nonCts, "earned") + scaledEarned,
-      adjustedTotal: sum(nonCts, "total") + scaledPossible
+      adjustedEarned: sum(nonCts, "earned") + sum(counted, "earned"),
+      adjustedTotal: sum(nonCts, "total") + possible
     };
   }
 
@@ -430,7 +307,7 @@
     if (!course) return;
     const grade = state.grades.find(x => x.sem === snapshot.sem && x.course === course.code);
     const marks = snapshot.marks.filter(x => x.course === course.code);
-    const result = courseMarkSummary(course, marks, grade?.bestCt, grade?.ctPoints);
+    const result = courseMarkSummary(course, marks, grade?.bestCt);
     const fmt = n => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
     const quantity = (count, singular, plural) => count + " " + (count === 1 ? singular : plural);
     const list = byId("grade-summary");
@@ -439,7 +316,7 @@
       item(quantity(result.ungradedCt, "ungraded class test", "ungraded class tests") + " · " +
            quantity(result.ungradedLab, "ungraded lab test", "ungraded lab tests"))
     ];
-    if (grade?.bestCt || grade?.ctPoints) rows.push(item(
+    if (grade?.bestCt) rows.push(item(
       "Adjusted recorded total · " + fmt(result.adjustedEarned) + " / " + fmt(result.adjustedTotal) +
       " · " + quantity(result.countedCt, "CT counted", "CTs counted")));
     for (const mark of marks) rows.push(item(mark.title + " · " + fmt(mark.earned) + " / " + fmt(mark.total)));
@@ -534,19 +411,6 @@
 
   function init(getSnapshot) {
     refreshSettings();
-    byId("study-test").addEventListener("change", () => fillPlanChapters(getSnapshot()));
-    byId("study-form").addEventListener("submit", event => {
-      event.preventDefault();
-      const snapshot = getSnapshot();
-      const test = testOptions(snapshot).find(e => eventKey(e) === byId("study-test").value);
-      const files = [...byId("study-chapters").querySelectorAll("input:checked")].map(input => input.value);
-      const feedback = byId("study-feedback");
-      if (!test || !files.length) { feedback.textContent = "Choose a test and at least one chapter."; return; }
-      if (savePlan(test, snapshot, files, +byId("study-days").value, +byId("study-minutes").value)) {
-        feedback.textContent = "Study plan saved.";
-        renderPlans(snapshot, false);
-      }
-    });
     byId("grade-course").addEventListener("change", () => {
       const snapshot = getSnapshot();
       fillGradeInputs(snapshot);
@@ -557,9 +421,8 @@
       const snapshot = getSnapshot();
       const course = byId("grade-course").value;
       const bestCt = +byId("grade-best").value;
-      const ctPoints = +byId("grade-points").value;
       const current = state.grades.find(x => x.sem === snapshot.sem && x.course === course);
-      if (upsert("grades", x => x.sem === snapshot.sem && x.course === course, { ...current, sem: snapshot.sem, course, bestCt, ctPoints })) {
+      if (upsert("grades", x => x.sem === snapshot.sem && x.course === course, { ...current, sem: snapshot.sem, course, bestCt })) {
         renderGrades(snapshot);
       }
     });
@@ -569,7 +432,7 @@
       const current = state.grades.find(x => x.sem === snapshot.sem && x.course === course);
       const ctTarget = +byId("ct-target-level").value;
       if (upsert("grades", x => x.sem === snapshot.sem && x.course === course,
-        { bestCt: 0, ctPoints: 0, ...current, sem: snapshot.sem, course, ctTarget })) renderGrades(snapshot);
+        { bestCt: 0, ...current, sem: snapshot.sem, course, ctTarget })) renderGrades(snapshot);
     });
     for (const field of Object.keys(defaults)) {
       const box = byId("reminders-" + field);
@@ -598,16 +461,12 @@
 
   window.PlannerTools = {
     dateString, validDate, shiftDate, weekStart, dateLabel, occurrenceList, saveOccurrence, discardOccurrences,
-    assistantContext, renderToday, renderChanges, renderPlans, renderGrades, fillGradeInputs, ctTargetPlan, ctTargetText, init, checkReminders,
+    assistantContext, renderToday, renderChanges, renderGrades, fillGradeInputs, ctTargetPlan, ctTargetText, init, checkReminders,
     getBackup: () => state,
     assistantChangesStorage: storageKey,
     adoptAssistantChanges: changes => { state = { ...state, changes }; },
     restoreBackup: data => {
-      if (put(normalize(data))) {
-        refreshSettings();
-        byId("study-chapters").dataset.sem = "";
-        document.dispatchEvent(new Event("planner:backup-restored"));
-      }
+      if (put(normalize(data))) refreshSettings();
     },
   };
 })();

@@ -3,9 +3,24 @@ use reqwest::{redirect::Policy, Client, Method};
 use serde_json::{json, Value};
 use std::{sync::OnceLock, time::Duration};
 
-const ACCOUNT_API: &str = "https://planner.bueteee.workers.dev/api";
+const ACCOUNT_API: &str = "https://workspace.bueteee.workers.dev/api";
 const MAX_JSON: usize = 8 * 1024 * 1024 + 4096;
 static CLIENT: OnceLock<Result<Client, reqwest::Error>> = OnceLock::new();
+
+fn valid_token(token: &str) -> bool {
+    (20..=100).contains(&token.len()) &&
+        token.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
+fn account_client() -> Result<&'static Client, String> {
+    CLIENT.get_or_init(|| {
+        crate::install_tls_provider();
+        Client::builder().redirect(Policy::none())
+            .connect_timeout(Duration::from_secs(8))
+            .timeout(Duration::from_secs(35))
+            .build()
+    }).as_ref().map_err(|_| "Could not initialize planner account sync.".into())
+}
 
 #[tauri::command]
 pub async fn planner_account_request(
@@ -16,25 +31,16 @@ pub async fn planner_account_request(
 ) -> Result<Value, String> {
     let verb = match (method.as_str(), path.as_str()) {
         ("POST", "/auth/start" | "/auth/verify" | "/auth/logout" | "/auth/logout-all") => Method::POST,
-        ("GET", "/me" | "/vault") => Method::GET,
+        ("GET", "/me" | "/vault" | "/config" | "/drive-folders" | "/lab-sheets") => Method::GET,
         ("PUT", "/vault") => Method::PUT,
         ("DELETE", "/vault" | "/account") => Method::DELETE,
         _ => return Err("Unsupported planner account operation.".into()),
     };
-    if token.as_ref().is_some_and(|token| {
-        !(20..=100).contains(&token.len()) ||
-            !token.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-    }) {
+    if token.as_deref().is_some_and(|token| !valid_token(token)) {
         return Err("Invalid planner session.".into());
     }
 
-    let client = CLIENT.get_or_init(|| {
-        crate::install_tls_provider();
-        Client::builder().redirect(Policy::none())
-            .connect_timeout(Duration::from_secs(8))
-            .timeout(Duration::from_secs(35))
-            .build()
-    }).as_ref().map_err(|_| "Could not initialize planner account sync.")?;
+    let client = account_client()?;
     let mut request = client.request(verb.clone(), format!("{ACCOUNT_API}{path}"))
         .header("accept", "application/json");
     if let Some(token) = token { request = request.bearer_auth(token); }
@@ -55,4 +61,25 @@ pub async fn planner_account_request(
     }
     let data: Value = serde_json::from_slice(&bytes).map_err(|_| "Account sync returned an unreadable reply.")?;
     Ok(json!({ "status": status, "data": data }))
+}
+
+#[tauri::command]
+pub async fn planner_lab_sheet(file: String, token: String) -> Result<tauri::ipc::Response, String> {
+    if !valid_token(&token) || file.len() > 256 || !file.starts_with("handbooks/lab-sheets/") {
+        return Err("Invalid lab sheet request.".into());
+    }
+    let mut url = reqwest::Url::parse(&format!("{ACCOUNT_API}/lab-sheets/file")).expect("fixed lab sheet URL");
+    url.query_pairs_mut().append_pair("file", &file);
+    let mut response = account_client()?.get(url).bearer_auth(token).send().await
+        .map_err(|_| "Could not reach the lab sheets service.")?;
+    if !response.status().is_success() {
+        return Err("Could not access this lab sheet. Check your BUET EEE sign-in.".into());
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| "Could not read the lab sheet.")? {
+        if bytes.len() + chunk.len() > 24 * 1024 * 1024 { return Err("The lab sheet is too large.".into()); }
+        bytes.extend_from_slice(&chunk);
+    }
+    if !bytes.starts_with(b"%PDF-") { return Err("The lab sheet is unreadable.".into()); }
+    Ok(tauri::ipc::Response::new(bytes))
 }

@@ -1034,32 +1034,6 @@
     }
 
     updateApplyButtonLabel();
-    var shareBtn = document.getElementById("scan-share-btn");
-    if (shareBtn) shareBtn.hidden = !(window.SECTION_FEED && window.SECTION_FEED.isJoined && window.SECTION_FEED.isJoined());
-  }
-
-  // CR: send the whole scanned routine (every lab subgroup, no consultations) to the section.
-  // Each member's planner keeps the whole-section classes and their own subgroup's labs.
-  async function shareScanWithSection() {
-    if (!currentScanResult || !window.SECTION_FEED || !window.SECTION_FEED.shareRoutine) return;
-    var hook = window.__BSD_ROUTINE_HOOK__;
-    var term = hook ? hook.getActiveSemester() : "";
-    var entries = currentScanResult.entries
-      .filter(function (e) { return !e.isConsultation && e.course; })
-      .map(function (e) {
-        return { course: e.course, day: e.day, start: e.start, end: e.end, place: e.place || "", subgroup: e.subgroup || "" };
-      });
-    if (!entries.length) { setScanStatus("No classes to share.", true); return; }
-    var label = hook ? hook.getSemesterLabel(term) : term;
-    if (!confirm("Share " + entries.length + " classes as the " + label + " routine for your whole section? Everyone who has joined gets them, filtered to their lab subgroup.")) return;
-    try {
-      setScanStatus("Sharing with your section…", false);
-      var res = await window.SECTION_FEED.shareRoutine(term, entries);
-      if (res) setScanStatus("Shared " + entries.length + " classes with " + (res.section || "your section") + ".", false);
-      else setScanStatus("", false);
-    } catch (err) {
-      setScanStatus(err && err.message ? err.message : String(err), true);
-    }
   }
 
   async function handleRoutineImageFile(file) {
@@ -1106,7 +1080,7 @@
 
   async function readClipboardImageButton() {
     if (!navigator.clipboard || typeof navigator.clipboard.read !== "function") {
-      setScanStatus("Clipboard button unavailable here — press Ctrl+V on the Routine tab to paste.", false);
+      setScanStatus("Clipboard button unavailable here. Press Ctrl+V on the Class routine page to paste.", false);
       return;
     }
     try {
@@ -1125,7 +1099,7 @@
       }
       setScanStatus("No image found in clipboard. Copy or snip an image first, then press Ctrl+V or click Paste Image.", true);
     } catch (err) {
-      setScanStatus("Press Ctrl+V on the Routine tab to paste a copied image.", false);
+      setScanStatus("Press Ctrl+V on the Class routine page to paste a copied image.", false);
     }
   }
 
@@ -1135,8 +1109,6 @@
     var pasteBtn = document.getElementById("scan-paste-btn");
     var dropzone = document.getElementById("scan-dropzone");
     var applyBtn = document.getElementById("scan-apply-btn");
-    var shareScanBtn = document.getElementById("scan-share-btn");
-    if (shareScanBtn) shareScanBtn.addEventListener("click", function () { shareScanWithSection(); });
     var dismissBtn = document.getElementById("scan-dismiss-btn");
     var replaceChk = document.getElementById("scan-replace-chk");
 

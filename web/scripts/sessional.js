@@ -36,7 +36,6 @@
     "EEE 414": "Class participation 10% · Assignment 20% · Design project 50% · Quiz 20%",
     "EEE 416": "Class participation 10% · Lab reports 10% · Lab test/viva/quiz 30% · Final project 50%"
   };
-  const THEORY_WEIGHTS = "Class participation 10% · Continuous assessment (CTs) 20% · Final exam 70%";
 
   const isRecord = value => value && typeof value === "object" && !Array.isArray(value);
   const records = value => Array.isArray(value) ? value.filter(isRecord) : [];
@@ -233,9 +232,6 @@
     if (hooks.sessional) {
       const heading = node("div", { className: "assess-asgn-heading", textContent: "Lab work" });
       wrap.appendChild(heading);
-      const weights = WEIGHTS[course.code];
-      wrap.appendChild(node("div", { className: "scan-hint",
-        textContent: weights ? "Curriculum 2023: " + weights : "Curriculum 2023: marks distribution set by the course instructor." }));
       for (const item of workFor(sem, course.code)) wrap.appendChild(workRow(item, hooks));
       const kind = node("select", { title: "Kind" }, Object.keys(KINDS).map(k => new Option(KINDS[k], k)));
       const title = input("text", "", { placeholder: "Title (optional)" });
@@ -249,8 +245,6 @@
         hooks.refresh();
       });
       wrap.appendChild(node("div", { className: "assess-asgn-add sess-add" }, [kind, title, due, add]));
-    } else {
-      wrap.appendChild(node("div", { className: "scan-hint", textContent: "Curriculum 2023: " + THEORY_WEIGHTS + ". Only CT marks are shared, if the teacher chooses; the final exam shows up only in the grade after the semester." }));
     }
     card.appendChild(wrap);
   }

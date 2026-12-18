@@ -87,7 +87,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 1,
           "label": "Ch 1: Electromechanical Energy Conversion",
-          "file": "handbooks/eee-205/01-ch-1-electromechanical-energy-conversion.pdf",
           "startPage": 3,
           "endPage": 18,
           "pages": 16
@@ -95,7 +94,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 2,
           "label": "Ch 2: Synchronous Machines",
-          "file": "handbooks/eee-205/02-ch-2-synchronous-machines.pdf",
           "startPage": 19,
           "endPage": 45,
           "pages": 27
@@ -103,7 +101,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 3,
           "label": "Ch 3: DC Machines",
-          "file": "handbooks/eee-205/03-ch-3-dc-machines.pdf",
           "startPage": 46,
           "endPage": 67,
           "pages": 22
@@ -111,7 +108,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 4,
           "label": "Ch 4: Single-Phase and Special-Purpose Motors",
-          "file": "handbooks/eee-205/04-ch-4-single-phase-and-special-purpose-motors.pdf",
           "startPage": 68,
           "endPage": 77,
           "pages": 10
@@ -119,7 +115,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 5,
           "label": "Ch 5: Photovoltaic Power",
-          "file": "handbooks/eee-205/05-ch-5-photovoltaic-power.pdf",
           "startPage": 78,
           "endPage": 93,
           "pages": 16
@@ -127,7 +122,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 6,
           "label": "Formulae & Topic Analysis",
-          "file": "handbooks/eee-205/06-formulae-topic-analysis.pdf",
           "startPage": 94,
           "endPage": 95,
           "pages": 2
@@ -141,7 +135,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 1,
           "label": "Ch 1: Amplifier Circuits",
-          "file": "handbooks/eee-207/01-ch-1-amplifier-circuits.pdf",
           "startPage": 3,
           "endPage": 53,
           "pages": 51
@@ -149,7 +142,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 2,
           "label": "Ch 2: Operational Amplifiers and Active Filters",
-          "file": "handbooks/eee-207/02-ch-2-operational-amplifiers-and-active-filters.pdf",
           "startPage": 54,
           "endPage": 92,
           "pages": 39
@@ -157,7 +149,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 3,
           "label": "Ch 3: Oscillators, Timers and Regulators",
-          "file": "handbooks/eee-207/03-ch-3-oscillators-timers-and-regulators.pdf",
           "startPage": 93,
           "endPage": 114,
           "pages": 22
@@ -165,7 +156,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 4,
           "label": "Formulae & Topic Analysis",
-          "file": "handbooks/eee-207/04-formulae-topic-analysis.pdf",
           "startPage": 115,
           "endPage": 117,
           "pages": 3
@@ -179,7 +169,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 1,
           "label": "Ch 1: Vector Analysis",
-          "file": "handbooks/eee-209/01-ch-1-vector-analysis.pdf",
           "startPage": 3,
           "endPage": 10,
           "pages": 8
@@ -187,7 +176,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 2,
           "label": "Ch 2: Electrostatics",
-          "file": "handbooks/eee-209/02-ch-2-electrostatics.pdf",
           "startPage": 11,
           "endPage": 43,
           "pages": 33
@@ -195,7 +183,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 3,
           "label": "Ch 3: Magnetostatics",
-          "file": "handbooks/eee-209/03-ch-3-magnetostatics.pdf",
           "startPage": 44,
           "endPage": 64,
           "pages": 21
@@ -203,7 +190,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 4,
           "label": "Ch 4: Time-Varying Fields and Waves",
-          "file": "handbooks/eee-209/04-ch-4-time-varying-fields-and-waves.pdf",
           "startPage": 65,
           "endPage": 93,
           "pages": 29
@@ -211,7 +197,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 5,
           "label": "Formulae & Topic Analysis",
-          "file": "handbooks/eee-209/05-formulae-topic-analysis.pdf",
           "startPage": 94,
           "endPage": 95,
           "pages": 2
@@ -225,7 +210,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 1,
           "label": "Ch 1: Statistics, Probability and Random Variables",
-          "file": "handbooks/math-357/01-ch-1-statistics-probability-and-random-variables.pdf",
           "startPage": 3,
           "endPage": 27,
           "pages": 25
@@ -233,7 +217,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 2,
           "label": "Ch 2: Probability Distributions",
-          "file": "handbooks/math-357/02-ch-2-probability-distributions.pdf",
           "startPage": 28,
           "endPage": 44,
           "pages": 17
@@ -241,7 +224,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 3,
           "label": "Ch 3: Statistical Inference",
-          "file": "handbooks/math-357/03-ch-3-statistical-inference.pdf",
           "startPage": 45,
           "endPage": 64,
           "pages": 20
@@ -249,7 +231,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 4,
           "label": "Ch 4: Regression and Analysis of Variance",
-          "file": "handbooks/math-357/04-ch-4-regression-and-analysis-of-variance.pdf",
           "startPage": 65,
           "endPage": 82,
           "pages": 18
@@ -257,7 +238,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 5,
           "label": "Formulae & Topic Analysis",
-          "file": "handbooks/math-357/05-formulae-topic-analysis.pdf",
           "startPage": 83,
           "endPage": 85,
           "pages": 3
@@ -265,7 +245,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 6,
           "label": "Statistical Reference Tables",
-          "file": "handbooks/math-357/06-statistical-reference-tables.pdf",
           "startPage": 86,
           "endPage": 93,
           "pages": 8
@@ -279,7 +258,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 1,
           "label": "Ch 1: Thermodynamic Principles",
-          "file": "handbooks/me-267/01-ch-1-thermodynamic-principles.pdf",
           "startPage": 3,
           "endPage": 13,
           "pages": 11
@@ -287,7 +265,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 2,
           "label": "Ch 2: Power Cycles, Refrigeration and Air Conditioning",
-          "file": "handbooks/me-267/02-ch-2-power-cycles-refrigeration-and-air-conditio.pdf",
           "startPage": 14,
           "endPage": 46,
           "pages": 33
@@ -295,7 +272,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 3,
           "label": "Ch 3: Fluid Mechanics and Turbomachinery",
-          "file": "handbooks/me-267/03-ch-3-fluid-mechanics-and-turbomachinery.pdf",
           "startPage": 47,
           "endPage": 64,
           "pages": 18
@@ -303,7 +279,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 4,
           "label": "Ch 4: Heat Transfer",
-          "file": "handbooks/me-267/04-ch-4-heat-transfer.pdf",
           "startPage": 65,
           "endPage": 79,
           "pages": 15
@@ -311,7 +286,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 5,
           "label": "Formulae & Topic Analysis",
-          "file": "handbooks/me-267/05-formulae-topic-analysis.pdf",
           "startPage": 80,
           "endPage": 81,
           "pages": 2
@@ -319,7 +293,6 @@ window.BUET_HANDBOOKS = {
         {
           "index": 6,
           "label": "Engineering Reference Data",
-          "file": "handbooks/me-267/06-engineering-reference-data.pdf",
           "startPage": 82,
           "endPage": 114,
           "pages": 33

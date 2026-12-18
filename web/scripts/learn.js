@@ -25,6 +25,26 @@
     b.addEventListener("click", onClick);
     return b;
   }
+  // A help-page link. The desktop app asks Windows to open it in the default browser (only
+  // the pages learn_open_link knows); the website opens it in a new tab.
+  const HELP_LINKS = { "gemini-key": "https://aistudio.google.com/apikey", ollama: "https://ollama.com/" };
+  function helpLink(key, text) {
+    const a = el("a", "learn-help-link", text);
+    a.href = HELP_LINKS[key];
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    if (!window.PLANNER_WEB && invoke) a.addEventListener("click", e => {
+      e.preventDefault();
+      invoke("learn_open_link", { link: key }).catch(error => setStatus(String(error)));
+    });
+    return a;
+  }
+  // A paragraph of plain text with links: parts are strings or nodes.
+  function hint(...parts) {
+    const p = el("p", "cgpa-hint");
+    p.append(...parts);
+    return p;
+  }
   const escapeHtml = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
   // Minimal, safe Markdown: the text is escaped first, so only these tags can appear.
@@ -36,7 +56,11 @@
     const keep = [];
     const hold = s => "\u0000" + (keep.push(s) - 1) + "\u0000";
     let src = escapeHtml(text || "");
-    src = src.replace(/```[a-z0-9]*\n?([\s\S]*?)```/gi, (_, code) => hold("<pre><code>" + code.replace(/\n$/, "") + "</code></pre>"));
+    src = src.replace(/```([a-z0-9]*)\n?([\s\S]*?)```/gi, (_, language, code) => {
+      const kind = language.toLowerCase();
+      const block = kind === "calc" || kind === "circuit" || kind === "plot" ? ' data-notebook-block="' + kind + '"' : "";
+      return hold("<pre><code" + block + ">" + code.replace(/\n$/, "") + "</code></pre>");
+    });
     src = src.replace(/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$/g, m => hold(m));
     src = src.replace(/`([^`\n]+)`/g, (_, c) => hold("<code>" + c + "</code>"));
     const inline = s => s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, "$1<em>$2</em>");
@@ -214,6 +238,7 @@
         const badge = el("span", "learn-kind is-" + s.kind, s.kind === "practice" ? "P" : "T");
         b.prepend(badge);
         if (state(s.id).busy) b.append(el("span", "learn-busy-dot", "●"));
+        b.addEventListener("contextmenu", e => { e.preventDefault(); lessonMenu(s, e.clientX, e.clientY); });
         li.append(b);
         ul.append(li);
       }
@@ -222,6 +247,31 @@
     }
     if (!nodes.length) nodes.push(el("p", "cgpa-hint", filter ? "No lessons match." : "No lessons yet. Press New lesson, or Teach me on a topic."));
     list.replaceChildren(...nodes);
+  }
+
+  // Right-click menu on a lesson in the sidebar: Open or Delete.
+  function deleteLesson(s) {
+    if (!confirm("Delete the lesson " + s.title + "? This can't be undone.")) return;
+    L.deleteSession(s.id);
+    if (current === s.id) { current = null; pane = "list"; }
+    render();
+  }
+
+  function lessonMenu(s, x, y) {
+    document.querySelector(".learn-menu")?.remove();
+    const menu = el("div", "learn-menu");
+    menu.setAttribute("role", "menu");
+    const close = () => { menu.remove(); document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc, true); };
+    const outside = e => { if (!menu.contains(e.target)) close(); };
+    const esc = e => { if (e.key === "Escape") close(); };
+    const item = (label, fn, cls) => { const b = button(label, () => { close(); fn(); }, "learn-menu-item" + (cls ? " " + cls : "")); b.setAttribute("role", "menuitem"); return b; };
+    menu.append(item("Open", () => open(s.id)), item("Delete lesson", () => deleteLesson(s), "is-danger"));
+    document.body.append(menu);
+    const r = menu.getBoundingClientRect();
+    menu.style.left = Math.min(x, innerWidth - r.width - 8) + "px";
+    menu.style.top = Math.min(y, innerHeight - r.height - 8) + "px";
+    menu.querySelector("button").focus();
+    setTimeout(() => { document.addEventListener("pointerdown", outside, true); document.addEventListener("keydown", esc, true); });
   }
 
   // ── New-session form ──
@@ -314,6 +364,7 @@
     tools.append(folderBtn,
       button("Find", () => { const box = byId("learn-find"); box.hidden = !box.hidden; if (!box.hidden) box.querySelector("input").focus(); }, "planner-button", "Find in this session (Ctrl+F)"),
       button("Save to my notes", () => void extract(s.id), "planner-button", "Save the main points of this lesson to My notes"),
+      button("Create notebook page", () => window.Notebooks?.fromLesson(s), "planner-button", "Create a notebook page linked to this lesson"),
       button("Export", () => download(s.title.replace(/[\\/:*?"<>|]+/g, " ").slice(0, 80) + ".md", L.exportMarkdown(L.getSession(s.id))), "planner-button", "Save this lesson as a text file"),
       button("Delete", () => { if (confirm("Delete the session " + s.title + "?")) { L.deleteSession(s.id); current = null; pane = "list"; render(); } }));
     head.append(title, tools);
@@ -1032,7 +1083,7 @@
     const keys = el("div", "card");
     keys.id = "learn-set-keys";
     keys.append(el("h3", "", "No paid plan? Use Gemini for free"),
-      el("p", "cgpa-hint", "1. Open aistudio.google.com/apikey in your browser and sign in with Google. 2. Press Create API key and copy it. 3. Paste it next to Google Gemini below and press Save. It's free, with daily limits."),
+      hint("1. Open ", helpLink("gemini-key", "aistudio.google.com/apikey"), " in your browser and sign in with Google. 2. Press Create API key and copy it. 3. Paste it next to Google Gemini below and press Save. It's free, with daily limits."),
       el("p", "cgpa-hint", window.PLANNER_WEB
         ? "A key works like a password: keep it private. It stays locked in this browser, goes only to that AI company, and is never put in your backups. Use your own device, not a shared one."
         : "A key works like a password: keep it private. It stays locked on this PC and is never put in your backups."));
@@ -1059,7 +1110,7 @@
     const prompts = el("details", "card planner-panel learn-advanced");
     prompts.id = "learn-set-advanced";
     prompts.append(el("summary", "", "Advanced (most people can skip this)"),
-      ...(window.PLANNER_WEB ? [] : [el("p", "cgpa-hint", "Ollama Cloud: run ollama signin, then pick Ollama Cloud in a model list. It may need credits on ollama.com.")]),
+      ...(window.PLANNER_WEB ? [] : [hint("Ollama Cloud: run ollama signin, then pick Ollama Cloud in a model list. It may need credits on ", helpLink("ollama", "ollama.com"), ".")]),
       el("h4", "", "Tutor instructions"),
       el("p", "cgpa-hint", "These tell the tutor how to behave. Edit them if you like; Reset brings back the original."));
     for (const [k, label] of Object.entries(L.PROMPT_LABELS)) {
@@ -1140,7 +1191,7 @@
     document.addEventListener("planner:backup-restored", () => render());
   }
 
-  window.LearnUI = { el, button, md, mdHtml, svgNode, safeSvg, download, chat, chatJson, modelFor, pdfText, setStatus, escapeHtml };
+  window.LearnUI = { el, button, md, mdHtml, svgNode, safeSvg, download, chat, chatJson, modelFor, pdfText, setStatus, escapeHtml, imageBase64, cancel: stop };
   window.Learn = { startForSection, resumeSection, latestForSection, startFromMaterial, showTab, render, open };
   init();
 })();

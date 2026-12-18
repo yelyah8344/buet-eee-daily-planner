@@ -9,3 +9,5 @@ src-tauri/gen/
 .env
 .env.*
 __pycache__/
+/handbooks/lab-sheets/
+/web/lab-sheets/

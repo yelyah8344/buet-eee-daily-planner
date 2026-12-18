@@ -418,6 +418,42 @@ pub async fn learn_models(window: WebviewWindow, state: State<'_, Result<Assista
     Ok(found)
 }
 
+/// Opens an approved external page in the default browser.
+#[tauri::command]
+pub fn learn_open_link(window: WebviewWindow, link: String) -> Result<(), String> {
+    use crate::assistant::wide;
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    main_window(&window)?;
+    let drive_url;
+    let url = match link.as_str() {
+        "gemini-key" => "https://aistudio.google.com/apikey",
+        "ollama" => "https://ollama.com/",
+        // Sign-in codes are sent from the website when it asks for the "I'm human" check.
+        "send-code" => "https://workspace.bueteee.workers.dev/#send-code",
+        "programming" => "https://workspace.bueteee.workers.dev",
+        link if link.starts_with("drive-folder:") => {
+            let id = &link["drive-folder:".len()..];
+            if !(1..=128).contains(&id.len()) ||
+                !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+            {
+                return Err("Invalid Drive folder.".into());
+            }
+            drive_url = format!("https://drive.google.com/drive/folders/{id}");
+            drive_url.as_str()
+        }
+        _ => return Err("Unknown link.".into()),
+    };
+    let operation = wide("open");
+    let target = wide(url);
+    let result = unsafe {
+        ShellExecuteW(std::ptr::null_mut(), operation.as_ptr(), target.as_ptr(), std::ptr::null(), std::ptr::null(), 1)
+    } as isize;
+    if result <= 32 {
+        return Err("Windows could not open your browser. Go to ".to_string() + url + " yourself.");
+    }
+    Ok(())
+}
+
 /// Installs a plan program ("install") or opens its own sign-in window ("signin") for ChatGPT
 /// or Claude. The sign-in stays with that program; nothing about it reaches the planner.
 #[tauri::command]

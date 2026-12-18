@@ -103,26 +103,24 @@ nav button.active::after { background: var(--buet-wine); }
 .planner-list { list-style:none; padding:0; font-size:.875rem; }
 .planner-list li { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .65rem; padding:.4rem 0; border-bottom:1px solid var(--border-warm); }
 .planner-list li:last-child { border:0; }
-#routine-changes-wrap, #study-plans section { margin-top:.85rem; }
-#study-plans h4 { display:inline-block; margin-right:.6rem; }
+#routine-changes-wrap { margin-top:.85rem; }
 .reminder-options { display:flex; flex-wrap:wrap; gap:.45rem 1.2rem; margin:.6rem 0; }
-.reminder-options label, .chapter-checks label { font-size:.85rem; }
-.reminder-options input, .chapter-checks input { accent-color:var(--buet-wine); }
-.chapter-checks { display:grid; max-height:13rem; overflow:auto; }
-#study-no-chapters, .planner-panel output, .planner-dialog output { color:var(--ink-gray); font-size:.84rem; }
+.reminder-options label { font-size:.85rem; }
+.reminder-options input { accent-color:var(--buet-wine); }
+.planner-panel output, .planner-dialog output { color:var(--ink-gray); font-size:.84rem; }
 .planner-panel fieldset, .planner-dialog fieldset { border:0; min-width:0; }
 .planner-dialog { margin:auto; width:min(440px,calc(100vw - 36px)); max-height:calc(100vh - 36px); padding:1rem; border:1px solid var(--border-warm); border-radius:12px; background:#fffdf9; color:var(--ink-dark); }
 .planner-dialog::backdrop { background:#22162166; }
 .planner-dialog form, .planner-dialog form > fieldset { display:grid; gap:.7rem; }
 .planner-dialog :is(textarea,select,input), .handbook-field select { width:100%; }
+.update-notes { margin:0; max-height:40vh; overflow:auto; white-space:pre-line; }
+.update-progress { width:100%; height:8px; accent-color:var(--buet-wine); }
 .planner-dialog textarea { padding:.45rem; font:inherit; border:1px solid var(--border-warm); border-radius:6px; }
 .pdf-bookmarks { padding:.3rem .75rem .45rem; border-top:1px solid var(--border-warm); }
 .pdf-bookmarks summary { font-size:.86rem; }
 .tt-entry-open { border:0; background:none; padding:0; color:inherit; font:inherit; font-weight:700; text-align:left; cursor:pointer; }
 .tt-entry-open:hover { text-decoration:underline; }
 .tt-day-label small { display:block; color:var(--ink-gray); font-weight:400; }
-.chapter-checks label { margin-bottom:.25rem; }
-.chapter-checks input { width:auto; min-height:0; margin-right:.25rem; }
 
 .assistant-panel { max-width:900px; margin-inline:auto; }
 .assistant-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
@@ -142,7 +140,7 @@ nav button.active::after { background: var(--buet-wine); }
 .assistant-message p { white-space:pre-wrap; overflow-wrap:anywhere; }
 .assistant-message strong { color:var(--buet-wine-dark); font-size:.82rem; }
 #assistant-form, #study-tutor-form { margin-top:12px; }
-#assistant-form label, #study-tutor-form label { margin-bottom:4px; }
+#assistant-form label, :is(.form-row, .view) label:has(> span:first-child), #study-tutor-form label, :is(.form-row, .view) label:has(> span:first-child) { margin-bottom:4px; }
 #assistant-prompt, #study-prompt { width:100%; padding:9px; margin-bottom:6px; border:1px solid var(--border-warm); border-radius:8px; font:inherit; resize:vertical; }
 #view-assistant button:disabled, #view-study button:disabled { opacity:.56; cursor:default; }
 .assistant-error { color:var(--buet-wine-dark); }

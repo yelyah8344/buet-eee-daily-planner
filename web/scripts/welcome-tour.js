@@ -26,6 +26,8 @@
     knowledge: '<circle cx="6" cy="7" r="2.3"/><circle cx="18" cy="6" r="2.3"/><circle cx="12" cy="17.5" r="2.3"/><path d="M8 8l2.8 7.4M16.5 7.8l-3.4 7.6M8.3 6.8l7.4-.6"/>',
     settings: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1"/>',
     assistant: '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+    projects: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15M15 4.5v15M3.5 10h17"/>',
+    career: '<rect x="3.5" y="7" width="17" height="13" rx="2.5"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3.5 12h17"/>',
     backup: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.5 3.8 3.8 0 0 1-.3 7.5z"/><path d="M12 11v5.5M9.6 14l2.4 2.5 2.4-2.5"/>'
   };
   const svg = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[name] || ICON.today}</svg>`;
@@ -34,15 +36,17 @@
      Step fields: target, fallback, title, text, click, optional, open (open a <details>),
      web (on the website: false skips the step, an object replaces fields). */
   const SECTIONS = [
-    { id: "today", view: "overview", icon: "today", name: "Today",
-      lead: "Your home page: what’s next, what’s due and how you’re doing, at a glance.",
+    { id: "today", view: "overview", icon: "today", name: "Dashboard",
+      lead: "Your active semester, today's agenda, and quick access to workspace tools.",
       steps: [
-        { target: ".today-summary", title: "What’s next",
-          text: "The big card always shows your next class or test of the day." },
-        { target: "#ov-counts", title: "Your numbers",
-          text: "Quick counts of your routine, tests, marks and handbook chapters for the term you picked." },
-        { target: ".overview-grid", title: "Today’s classes and what’s due",
-          text: "Today’s classes, tests and assignments due in the next two weeks, marks you’ve logged and tuition payments coming up." },
+        { target: ".today-summary", title: "Your next class",
+          text: "The first card shows the active term, the date and your next scheduled class." },
+        { target: "#ov-counts", title: "Check the semester overview",
+          text: "See planned credits, upcoming assessments, and pending assignments and reports for this term." },
+        { target: "#dashboard-agenda", title: "See today's classes",
+          text: "Check today's scheduled classes, including moves and make-up classes." },
+        { target: "#dashboard-progress", title: "See course progress",
+          text: "Open a course from the list. Progress uses topics you marked done in Study." },
         { target: "#view-overview details.planner-panel", open: true, title: "Windows reminders",
           text: "Tick what you want reminders for. Press <b>Send test notification</b> to check they reach you." },
         { target: "#semester-select", title: "Pick your term",
@@ -77,8 +81,6 @@
           text: "When you get a script back, type your <b>Score</b> and the total. It saves by itself and the course pill updates." },
         { target: ".assess-asgn-add", fallback: ".course-assess-card", title: "Assignments and attendance",
           text: "Add an assignment with a title and due date, then press <b>+ Assignment</b>. Below it, mark each class Present, Late, Absent or Excused." },
-        { target: "#study-panel", open: true, title: "Make a study plan",
-          text: "Pick an upcoming test, tick the handbook chapters it covers, choose days and minutes, then <b>Save study plan</b>. It spreads the chapters over the days." },
         { target: "#grade-panel", open: true, title: "Marks breakdown and CT target",
           text: "Pick a course and set how many CTs count (best 3 of 4, say). The CT target tells you what you need in the tests left." },
         { target: "#manual-assessments-wrap", title: "Anything else",
@@ -89,7 +91,7 @@
       lead: "Your grades for every term, your CGPA and what you need to reach a target.",
       steps: [
         { target: "#cgpa-import-form", title: "Bring in your grades",
-          text: "Paste the text of your grade sheet and press <b>Import text</b>, or upload a screenshot. Pick the term, or let it detect from course numbers." },
+          text: "Press <b>Ctrl+V</b> on this tab to paste your grade sheet, as copied text or a screenshot, or drop it here. Grades and the term are filled in on their own." },
         { target: "#cgpa-terms", fallback: "#cgpa-counts", title: "Every term in one place",
           text: "Each term’s courses and grades are listed here. Change a grade any time and your GPA and CGPA update." },
         { target: "#cgpa-target-form", title: "Plan for a target CGPA",
@@ -107,15 +109,64 @@
           text: "Each tuition gets a card with a progress bar toward its next payment. Mark it paid when you get the money, and Today and reminders tell you when one is due." }
       ] },
 
+    { id: "academics", view: "academics", icon: "study", name: "Academics",
+      lead: "Find course materials, textbooks and past exams.",
+      steps: [
+        { target: ".academics-links", title: "Open your study tools",
+          text: "Use these shortcuts for course materials and term-final questions." },
+        { target: "#academics-stats-heading", title: "Explore past question coverage",
+          text: "Choose a term and course to see question entries grouped by chapter and exam year." }
+      ] },
+
+    { id: "engineering", view: "engineering", icon: "results", name: "Engineering Tools",
+      lead: "Solve DC and AC circuits, sweep frequencies, and explore signals, control systems and digital logic offline.",
+      steps: [
+        { target: "#engineering-picker", title: "Choose a tool",
+          text: "Choose Circuit Lab to draw and simulate a schematic, or select another tool from the list." },
+        { target: "[data-engineering-panel]:not([hidden])", title: "Enter your inputs",
+          text: "Edit the example and run it to see the results. In Circuit Lab, use the Examples menu to load a circuit." }
+      ] },
+
+    { id: "laboratory", view: "laboratory", icon: "assessments", name: "Laboratory",
+      lead: "Plot experimental measurements, estimate uncertainty, and build a lab report.",
+      steps: [
+        { target: "#lab-analysis", title: "Enter measurements",
+          text: "Paste two columns of numbers or import a CSV or TSV file. Analyze them to see a graph, fit and statistics." },
+        { target: "#lab-report", title: "Write and save a report",
+          text: "Write the report and download the Markdown file with the current analysis." }
+      ] },
+
+    { id: "programming", view: "programming", icon: "study", name: "Programming",
+      lead: "Run numerical scripts, plot results, or compile C and C++ on the website.",
+      steps: [
+        { target: ".code-lab-tablist", title: "Choose a lab",
+          text: "Use Numeric Lab for calculations and plots. On the website, choose C/C++ Lab to compile and run a program." },
+        { target: ".code-lab-panel:not([hidden]) [data-code-examples]", optional: true, title: "Start with an example",
+          text: "Load an example into the editor and run it. Use Save to keep a copy in this browser." }
+      ] },
+
+    { id: "notebooks", view: "notebooks", icon: "study", name: "Notebooks",
+      lead: "Write course notes, link related pages, and keep references to PDFs and Study lessons.",
+      steps: [
+        { target: "#notebooks-new", title: "Start a page",
+          text: "Create a page in a term and optionally assign it to a course." },
+        { target: "#notebooks-editor", fallback: "#notebooks-new", title: "Write and link notes",
+          text: "Use Markdown and LaTeX, run graphs and calculations in the preview, or open Handwritten sketch to draw with a pen or mouse." },
+        { target: "#notebooks-history", fallback: "#notebooks-new", title: "Recover a previous save",
+          text: "Version history keeps earlier saved revisions so you can preview or restore them." }
+      ] },
+
     { id: "practice", view: "practice", icon: "practice", name: "Term Final Practice",
       lead: "Real term-final questions from past years, sorted by course, chapter and lesson.",
       steps: [
         { target: "#tf-term", title: "Pick a term",
           text: "Every term from L-1 T-1 to L-2 T-2 is here. It starts on your current term." },
         { target: ".tf-controls", title: "Narrow it down",
-          text: "Choose a course, then a chapter and a lesson. The questions on that lesson from past term finals appear below." },
+          text: "Choose a course, then filter by chapter, lesson, or exam year. Select questions to build a practice set." },
         { target: ".tf-reveal", click: true, optional: true, title: "Check your answer",
-          text: "Solve it on paper first, then click <b>Reveal answer</b> to see the final answer." }
+          text: "Solve it on paper first, then click <b>Show answer</b> to check against the handbook answer." },
+        { target: "#exam-tabs", title: "Practice and review",
+          text: "Open a saved set for a timed mock or use the mistake notebook to log questions you want to revisit." }
       ] },
 
     { id: "study", view: "study", studyTab: "sections", icon: "study", name: "Study · Topics",
@@ -126,8 +177,7 @@
         { target: "#study-term", fallback: ".study-setup", title: "Choose your course",
           text: "Pick the term and the course you want to study." },
         { target: ".study-root", fallback: "#study-root", title: "Your files (optional)",
-          web: { target: "#study-handbooks", fallback: ".study-setup", title: "Handbooks (optional)",
-            text: "Press <b>Add handbook PDFs</b> and pick files named like EEE205.pdf. They stay in this browser, and the tutor reads them. No handbook? Skip this, the tutor still works." },
+          web: false,
           text: "If you keep slides or books for this term in a folder on your PC, paste its location here and press <b>Save folder</b>. The tutor will use them. No folder? Skip this, the tutor still works." },
         { target: "#study-map-toggle", title: "See the map",
           text: "<b>Show map</b> shows which topics come first and how they connect." },
@@ -195,11 +245,18 @@
   const reduceMotion = () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   const shortName = sec => sec.name.replace("Study · ", "");
 
-  function activeView() { return document.querySelector("nav [data-view].active")?.dataset.view || "overview"; }
+  function activeView() {
+    const view = document.querySelector(".view.active");
+    if (view?.id?.startsWith("view-")) return view.id.slice(5);
+    return document.querySelector("nav [data-view].active")?.dataset.view || "overview";
+  }
   function activeStudyTab() { return document.querySelector("[data-study-tab].is-on, [data-study-tab][aria-selected=true]")?.dataset.studyTab || "sections"; }
 
   function goTo(sec) {
-    if (activeView() !== sec.view) document.querySelector(nav(sec.view))?.click();
+    if (activeView() !== sec.view) {
+      if (window.PlannerNav) window.PlannerNav.open(sec.view);
+      else document.querySelector(nav(sec.view))?.click();
+    }
     if (sec.studyTab && activeStudyTab() !== sec.studyTab) document.querySelector(sub(sec.studyTab))?.click();
   }
 
@@ -247,7 +304,7 @@
         <div class="wt-glow" aria-hidden="true"></div>
         <img src="assets/buet-logo.png" alt="" class="wt-logo">
         <p class="wt-kicker">BUET EEE</p>
-        <h2 id="wt-title">Welcome to your<br>Workspace</h2>
+        <h2 id="wt-title">${window.PLANNER_WEB ? "Welcome to<br>BUET EEE Workspace" : "Welcome to your<br>Workspace"}</h2>
         <p class="wt-lead">Need help on any page? Press the <b>Guide</b> button in the bottom corner. It shows you what to do, and where.</p>
         <div class="wt-guide-demo" aria-hidden="true"><span class="wt-guide-q">?</span><span>Guide</span></div>
         <div class="wt-actions">

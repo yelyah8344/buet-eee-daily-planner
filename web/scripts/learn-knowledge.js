@@ -39,7 +39,7 @@
     const claims = reviewedClaims(reviewing.claims, lines("learn-review-claims"));
     if (claims.length) reviewing.onSave(claims, lines("learn-review-confusions").slice(0, 6));
     reviewing = null;
-    render(tab);
+    renderKnowledge();
   }
 
   // ── Notes import ──
@@ -223,7 +223,7 @@
         BSDStore.setItem("bsd_learn_notes_migrated_v1", "true");
       }
     } catch { /* nothing to migrate */ }
-    document.addEventListener("planner:backup-restored", () => render());
+    document.addEventListener("planner:backup-restored", () => renderKnowledge());
   }
 
   window.LearnKnowledge = { render: renderKnowledge, review, reviewedClaims };

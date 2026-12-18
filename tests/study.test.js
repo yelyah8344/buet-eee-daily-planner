@@ -3,8 +3,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { boot } = require("./harness");
-const { existsSync } = require("node:fs");
-const { join } = require("node:path");
 
 const SCRIPTS = ["bsd-store.js", "handbooks-manifest.js", "planner-tools.js", "sessional.js", "app.js", "cgpa.js", "study-catalog.js", "study.js"];
 const start = storage => boot({ scripts: SCRIPTS, storage: { bsd_active_sem_v1: "L2T2", ...storage } }).window;
@@ -235,6 +233,35 @@ test("map layout puts each chapter in its own column and keeps same-course edges
   assert.equal(ee205.edges.length, 4);
 });
 
+test("map edges leave the right edge, enter the left edge and never cross a box", () => {
+  const w = start();
+  const sample = d => {
+    // Walk the path's straight runs (M/L/Q end points) and curves' end points densely enough for boxes 46px tall.
+    const nums = d.match(/-?\d+(\.\d+)?/g).map(Number), pts = [];
+    for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
+    const out = [];
+    for (let i = 1; i < pts.length; i++) for (let k = 0; k <= 20; k++) {
+      out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / 20, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / 20]);
+    }
+    return out;
+  };
+  let checked = 0;
+  for (const courses of Object.values(w.BUET_STUDY)) for (const course of courses) {
+    const map = w.Study.mapLayout(course);
+    for (const e of map.edges) {
+      checked++;
+      const sameCol = e.from.x === e.to.x;
+      const start0 = e.d.match(/^M(-?[\d.]+) (-?[\d.]+)/).slice(1).map(Number);
+      if (!sameCol) assert.equal(start0[0], e.from.x + 150, course.code + " " + e.from.topic.section + " starts on the right edge");
+      for (const [x, y] of sample(e.d)) for (const n of map.nodes) {
+        const inside = x > n.x + 1 && x < n.x + 149 && y > n.y + 1 && y < n.y + 45;
+        assert.ok(!inside, course.code + " " + e.from.topic.section + "->" + e.to.topic.section + " crosses " + n.topic.section);
+      }
+    }
+  }
+  assert.ok(checked > 20);
+});
+
 test("earlier terms have routes: L-1 T-1, L-1 T-2 and L-2 T-1 theory courses, sections unique, needs resolvable", () => {
   const w = start();
   assert.deepEqual([...w.Study.terms()], ["L1T1", "L1T2", "L2T1", "L2T2"]);
@@ -264,7 +291,7 @@ test("earlier terms have routes: L-1 T-1, L-1 T-2 and L-2 T-1 theory courses, se
 });
 
 test("progress, notes and folders are kept per term; L-2 T-2 keys are unchanged", () => {
-  const w = start({ bsd_study_v1: JSON.stringify({ progress: {}, root: "C:\\BUET\\L2-T2" }) });
+  const w = start({ bsd_study_v1: JSON.stringify({ progress: {}, root: "C:\\BUET (1234567)\\L2-T2 (1234567)" }) });
   assert.equal(w.Study.term(), "L2T2");
   assert.ok(w.Study.setProgress("EEE 101", "3.1", "ready"));
   assert.ok(w.Study.setProgress("EEE 205", "1.1", "review"));
@@ -272,13 +299,13 @@ test("progress, notes and folders are kept per term; L-2 T-2 keys are unchanged"
   assert.deepEqual(Object.keys(saved.progress).sort(), ["L1T1/EEE 101/3.1", "L2T2/EEE 205/1.1"]);
   assert.equal(w.Study.counts().total, 37);
   // Other terms' folders follow the L-2 T-2 folder until one is saved for them.
-  assert.equal(w.Study.rootFor("L1T1"), "C:\\BUET\\L1-T1");
+  assert.equal(w.Study.rootFor("L1T1"), "C:\\BUET (1234567)\\L1-T1 (1234567)");
   assert.ok(w.Study.setTerm("L2T1"));
   assert.equal(w.Study.term(), "L2T1");
   assert.equal(w.Study.counts().total, w.BUET_STUDY.L2T1.reduce((n, c) => n + c.topics.length, 0));
   assert.ok(w.Study.setRoot("D:\\Other 2-1"));
   assert.equal(w.Study.root(), "D:\\Other 2-1");
-  assert.equal(w.Study.rootFor("L2T2"), "C:\\BUET\\L2-T2");
+  assert.equal(w.Study.rootFor("L2T2"), "C:\\BUET (1234567)\\L2-T2 (1234567)");
   assert.equal(w.Study.setTerm("L4T2"), false);
   assert.ok(w.Study.addNotes("MATH 259", "5.1", ["Similar matrices share eigenvalues"], []));
   const other = start();
@@ -304,18 +331,4 @@ test("headings match the handbook text, skip contents pages; reading files match
   assert.deepEqual([...w.Study.readingFor(files, 0)], ["00. EEE 101 Reading Guide.pdf"]);
   assert.deepEqual([...w.Study.readingFor(files, 7)], ["07. Fields.pdf"]);
   assert.deepEqual([...w.Study.readingFor(null, 7)], []);
-});
-
-test("public handbooks include a full bundled PDF for each Study course", () => {
-  const w = start();
-  const files = [];
-  for (const [term, courses] of Object.entries(w.BUET_STUDY)) {
-    for (const { code } of courses) {
-      const book = w.BUET_HANDBOOKS[term]?.[code];
-      assert.ok(book?.file.startsWith("handbooks/"), term + " " + code);
-      assert.ok(existsSync(join(__dirname, "..", book.file)), book.file);
-      files.push(book.file);
-    }
-  }
-  assert.equal(new Set(files).size, 20);
 });

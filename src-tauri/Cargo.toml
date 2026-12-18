@@ -1,6 +1,6 @@
 [package]
 name = "buet-eee-workspace"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 
 [lib]
@@ -21,6 +21,6 @@ serde_json = { version = "1", features = ["preserve_order"] }
 [target.'cfg(windows)'.dependencies]
 tokio = { version = "1", features = ["time", "process", "io-util", "macros"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
-# HTTPS uses the ring provider installed at startup by install_tls_provider.
+# HTTPS uses the ring provider installed at startup.
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }

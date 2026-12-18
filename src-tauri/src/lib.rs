@@ -13,8 +13,6 @@ mod learn;
 #[cfg(windows)]
 mod learn_cli;
 
-#[cfg(windows)]
-mod section;
 mod storage;
 #[cfg(windows)]
 mod study;
@@ -217,6 +215,36 @@ fn is_valid_transcript_filename(filename: &str) -> bool {
     filename.len() > 3 && filename.len() <= 300 && filename.ends_with(".md")
 }
 
+fn is_valid_circuit_lab_filename(filename: &str) -> bool {
+    let Some((stem, extension)) = filename.strip_prefix("circuit-lab-").and_then(|name| name.rsplit_once('.')) else {
+        return false;
+    };
+    let stem = if let Some((base, suffix)) = stem.rsplit_once(" (") {
+        if !suffix.strip_suffix(')').is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())) {
+            return false;
+        }
+        base
+    } else {
+        stem
+    };
+    matches!(extension, "cir" | "svg" | "png" | "csv")
+        && !stem.is_empty()
+        && stem.len() <= 300
+        && stem.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | ' '))
+}
+
+fn is_valid_lab_sheet_filename(filename: &str) -> bool {
+    let Some(stem) = filename.strip_prefix("buet-lab-sheet-").and_then(|name| name.strip_suffix(".pdf")) else { return false };
+    let stem = if let Some((base, suffix)) = stem.rsplit_once(" (") {
+        if !suffix.strip_suffix(')').is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())) {
+            return false;
+        }
+        base
+    } else { stem };
+    !stem.is_empty() && stem.len() <= 150 &&
+        stem.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
 fn is_valid_export_filename(filename: &str) -> bool {
     let Some(stem) = filename.strip_prefix("bsd-export-").and_then(|n| n.strip_suffix(".json")) else {
         return false;
@@ -257,7 +285,7 @@ fn show_planner_reminder(app: tauri::AppHandle, body: String) -> Result<(), Stri
 }
 
 /// Installs rustls' ring crypto provider for the whole process. Must run before any
-/// reqwest Client is built: without it reqwest panics.
+/// reqwest Client is built: without it reqwest panics and the app dies on launch (1.8.0).
 #[cfg(windows)]
 pub(crate) fn install_tls_provider() {
     // Err only means a provider is already installed, which is fine.
@@ -270,11 +298,11 @@ pub fn run() {
     let builder = tauri::Builder::default();
     #[cfg(windows)]
     let builder = builder.invoke_handler(
-        tauri::generate_handler![ocr_routine_images, show_planner_reminder, storage::storage_save, account::planner_account_request,
+        tauri::generate_handler![ocr_routine_images, show_planner_reminder, storage::storage_save, account::planner_account_request, account::planner_lab_sheet,
         assistant::assistant_status, assistant::assistant_open_setup, assistant::assistant_ask,
         assistant::ollama_state, assistant::ollama_start, assistant::ollama_pull,
-        learn::learn_chat, learn::learn_models, learn::learn_cancel, learn::learn_keys_status, learn::learn_key_set, learn::learn_cli_setup,
-        study::study_reading_list, study::study_open_reading, study::study_handbook, section::section_fetch, section::section_share_routine],
+        learn::learn_chat, learn::learn_models, learn::learn_cancel, learn::learn_keys_status, learn::learn_key_set, learn::learn_cli_setup, learn::learn_open_link,
+        study::study_reading_list, study::study_open_reading, study::study_handbook],
     );
     #[cfg(not(windows))]
     let builder = builder.invoke_handler(tauri::generate_handler![ocr_routine_images, show_planner_reminder, storage::storage_save]);
@@ -328,7 +356,8 @@ pub fn run() {
                     destination
                         .file_name()
                         .and_then(|n| n.to_str())
-                        .is_some_and(|n| is_valid_export_filename(n) || is_valid_transcript_filename(n))
+                        .is_some_and(|n| is_valid_export_filename(n) || is_valid_transcript_filename(n) ||
+                            is_valid_circuit_lab_filename(n) || is_valid_lab_sheet_filename(n))
                 }
                 tauri::webview::DownloadEvent::Finished { .. } => true,
                 _ => true,
@@ -346,7 +375,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn downloads_allow_planner_exports_and_transcripts_only() {
+    fn download_names_are_limited_to_app_labelled_lab_pdfs() {
+        assert!(is_valid_lab_sheet_filename("buet-lab-sheet-simple-pendulum.pdf"));
+        assert!(is_valid_lab_sheet_filename("buet-lab-sheet-simple-pendulum (2).pdf"));
+        assert!(!is_valid_lab_sheet_filename("buet-lab-sheet-../simple-pendulum.pdf"));
+        assert!(!is_valid_lab_sheet_filename("buet-lab-sheet-simple-pendulum.exe"));
+        assert!(!is_valid_lab_sheet_filename("simple-pendulum.pdf"));
+    }
+
+    #[test]
+    fn downloads_allow_planner_exports_transcripts_and_circuit_lab_files() {
         assert!(is_valid_export_filename("bsd-export-2026-12-13.json"));
         assert!(is_valid_export_filename("bsd-export-2026-12-13 (1).json"));
         assert!(!is_valid_export_filename("bsd-export-2026-12-13 (x).json"));
@@ -356,5 +394,11 @@ mod tests {
         assert!(is_valid_transcript_filename("EEE 205 1.1 Windings (1).md"));
         assert!(!is_valid_transcript_filename(".md"));
         assert!(!is_valid_transcript_filename("a.md.exe"));
+        assert!(is_valid_circuit_lab_filename("circuit-lab-RC low-pass (2).csv"));
+        assert!(is_valid_circuit_lab_filename("circuit-lab-Voltage divider.png"));
+        assert!(!is_valid_circuit_lab_filename("circuit-lab-Voltage divider.exe"));
+        assert!(!is_valid_circuit_lab_filename("circuit-lab-../divider.svg"));
+        assert!(!is_valid_circuit_lab_filename("circuit-lab-.cir"));
+        assert!(!is_valid_circuit_lab_filename("diagram.svg"));
     }
 }

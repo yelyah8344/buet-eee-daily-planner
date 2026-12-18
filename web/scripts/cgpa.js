@@ -130,7 +130,7 @@
     return { target, nextSem, nextCredits: n, needed, best, cgpa: all.cgpa, status };
   }
 
-  /* ── Grade sheet import (pasted text or Windows OCR of a screenshot) ── */
+  /* ── Grade sheet import (pasted/dropped text, or OCR of a screenshot: Windows OCR, Tesseract.js on the website) ── */
 
   // Course codes in a catalog entry, e.g. "HUM 127/277/137" -> HUM 127, HUM 277, HUM 137.
   function codesOf(code) {
@@ -144,12 +144,13 @@
     const rows = [];
     const lines = String(raw || "").split(/\r?\n/);
     for (let line of lines) {
-      line = line.replace(/[–—−]/g, "-").replace(/\s+/g, " ").trim();
+      // OCR of bordered tables leaves | [ ] { } ~ _ where the cell lines were.
+      line = line.replace(/[–—−]/g, "-").replace(/[|[\]{}~_]+/g, " ").replace(/\s+/g, " ").trim();
       const code = /\b([A-Z]{2,4}) ?(\d{3})\b/.exec(line);
       if (!code) continue;
       const tail = line.slice(code.index + code[0].length).replace(/\b([ABC]) ([+-])(?=\s|$)/g, "$1$2");
       // "credits [letter] point" (OCR often drops the lone letter) or "credits letter".
-      const re = /(\d(?:\.\d{1,2})?) (?:([ABC][+-]?|[DFIXSUW]) )?(\d\.\d{2})(?=\s|$)|(\d(?:\.\d{1,2})?) ([ABC][+-]?|[DFIXSUW])(?=\s|$)/g;
+      const re = /(?<![\d.])(\d(?:\.\d{1,2})?) (?:([ABC][+-]?|[DFIXSUW]) )?(\d\.\d{2})(?=\s|$)|(?<![\d.])(\d(?:\.\d{1,2})?) ([ABC][+-]?|[DFIXSUW])(?=\s|$)/g;
       let hit = null, m;
       while ((m = re.exec(tail))) hit = m;
       if (!hit) continue;
@@ -182,15 +183,53 @@
     return best;
   }
 
-  function importSheet(raw, sem) {
-    const rows = parseSheet(raw);
-    const found = rows.length ? matchSheet(rows, sem) : null;
-    if (!found || !found.matched.length) return { sem: null, applied: 0, unmatched: rows.map(r => r.code) };
+  // "Level-2 Term-1", "Level 2, Term I", "L-2 T-1", "L2T1" -> "L2T1" (null when absent).
+  const ROMAN = { I: 1, II: 2, III: 3, IV: 4 };
+  function termIn(line) {
+    const m = /\b(?:level|lvl|l)\s*[-:.]?\s*([1-4]|IV|I{1,3})\s*[,/-]?\s*(?:term|t)\s*[-:.]?\s*([12]|I{1,2})\b/i.exec(String(line || ""));
+    if (!m) return null;
+    const num = v => ROMAN[v.toUpperCase()] || Number(v);
+    const id = "L" + num(m[1]) + "T" + num(m[2]);
+    return order().includes(id) ? id : null;
+  }
+
+  // Splits a sheet at "Level-x Term-y" headings so a multi-term transcript lands in the right terms.
+  function sections(raw) {
+    const out = [{ sem: null, lines: [] }];
+    for (const line of String(raw || "").split(/\r?\n/)) {
+      const sem = /\b[A-Z]{2,4} ?\d{3}\b/.test(line) ? null : termIn(line);
+      if (sem) out.push({ sem, lines: [] });
+      else out[out.length - 1].lines.push(line);
+    }
+    return out.filter(part => part.lines.length);
+  }
+
+  function saveMatch(found) {
     const touched = new Set(found.matched.map(x => x.course));
     const rest = state.grades.filter(x => !(x.sem === found.sem && touched.has(x.course)));
     const added = found.matched.map(x => ({ sem: found.sem, course: x.course, grade: x.grade }));
-    if (!put({ ...state, grades: [...rest, ...added] })) return { sem: null, applied: 0, unmatched: [] };
-    return { sem: found.sem, applied: added.length, unmatched: found.unmatched };
+    return put({ ...state, grades: [...rest, ...added] }) ? added.length : 0;
+  }
+
+  // Term comes from the given one, else a "Level-x Term-y" heading, else the best course match.
+  // Returns totals plus one entry per term saved, so a full transcript works too.
+  function importSheet(raw, sem) {
+    const parts = sem ? [{ sem, lines: String(raw || "").split(/\r?\n/) }] : sections(raw);
+    const terms = [], unmatched = [];
+    for (const part of parts) {
+      const rows = parseSheet(part.lines.join("\n"));
+      if (!rows.length) continue;
+      let found = part.sem ? matchSheet(rows, part.sem) : null;
+      if (!found || !found.matched.length) found = matchSheet(rows, "");
+      if (!found || !found.matched.length) { unmatched.push(...rows.map(r => r.code)); continue; }
+      const applied = saveMatch(found);
+      if (!applied) continue;
+      const same = terms.find(t => t.sem === found.sem);
+      if (same) { same.applied += applied; same.unmatched.push(...found.unmatched); }
+      else terms.push({ sem: found.sem, applied, unmatched: [...found.unmatched] });
+    }
+    for (const t of terms) unmatched.push(...t.unmatched);
+    return { sem: terms[0]?.sem || null, terms, applied: terms.reduce((n, t) => n + t.applied, 0), unmatched: [...new Set(unmatched)] };
   }
 
   // Windows OCR returns words with boxes; rebuild text lines by vertical position.
@@ -224,14 +263,41 @@
       px[i] = px[i + 1] = px[i + 2] = v;
       px[i + 3] = 255;
     }
+    clearRules(px, canvas.width, canvas.height);
     ctx.putImageData(img, 0, 0);
     bitmap.close?.();
     return canvas.toDataURL("image/png");
   }
 
+  // Table borders make OCR merge or skip cells, so whiten long straight dark runs
+  // (far longer than any letter) before reading. px holds black/white RGBA pixels.
+  function clearRules(px, width, height) {
+    const dark = (x, y) => px[(y * width + x) * 4] === 0;
+    const white = (x, y) => { const i = (y * width + x) * 4; px[i] = px[i + 1] = px[i + 2] = 255; };
+    const minH = Math.max(120, Math.round(width * 0.08)), minV = Math.max(90, Math.round(height * 0.05));
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width;) {
+        if (!dark(x, y)) { x++; continue; }
+        let end = x;
+        while (end < width && dark(end, y)) end++;
+        if (end - x >= minH) for (let k = x; k < end; k++) white(k, y);
+        x = end;
+      }
+    }
+    for (let x = 0; x < width; x++) {
+      for (let y = 0; y < height;) {
+        if (!dark(x, y)) { y++; continue; }
+        let end = y;
+        while (end < height && dark(x, end)) end++;
+        if (end - y >= minV) for (let k = y; k < end; k++) white(x, k);
+        y = end;
+      }
+    }
+  }
+
   async function ocrImage(file) {
     const invoke = window.__TAURI__?.core?.invoke;
-    if (!invoke) throw new Error("Screenshot import needs the desktop app (Windows OCR). Paste the text instead.");
+    if (!invoke) throw new Error("Reading screenshots isn't available here. Copy the table text and paste that instead.");
     const dataUrl = await prepareImage(file);
     const parsed = JSON.parse(await invoke("ocr_routine_images", { items: [["sheet", dataUrl]] }));
     const first = Array.isArray(parsed) ? parsed[0] : parsed;
@@ -314,16 +380,95 @@
     }
   }
 
-  function showImport(message) {
+  let undoGrades = null;
+
+  function showImport(message, canUndo) {
     const out = document.getElementById("cgpa-import-status");
-    if (out) out.textContent = message;
+    if (!out) return;
+    out.replaceChildren(message);
+    if (!canUndo) return;
+    const undo = make("button", { type: "button", className: "cgpa-undo", textContent: "Undo" });
+    undo.addEventListener("click", () => {
+      if (undoGrades && put({ ...state, grades: undoGrades })) { undoGrades = null; showImport("Import undone."); render(); }
+    });
+    out.append(" ", undo);
   }
 
   function importMessage(result) {
-    if (!result.applied) return "No grades found. Each line needs a course number and a letter grade, like \"EEE 101 ... 3.00 A+ 4.00\".";
-    const label = catalog()[result.sem].label;
-    return "Saved " + result.applied + " grade" + (result.applied === 1 ? "" : "s") + " to " + label + "." +
-      (result.unmatched.length ? " Not in " + label + ": " + result.unmatched.join(", ") + ". Enter those by hand." : "");
+    if (!result.applied) return "No grades found. The sheet needs course numbers with letter grades, like \"EEE 101 ... 3.00 A+ 4.00\".";
+    return result.terms.map(t => {
+      const label = catalog()[t.sem].label;
+      return "Saved " + t.applied + " grade" + (t.applied === 1 ? "" : "s") + " to " + label + "." +
+        (t.unmatched.length ? " Not in " + label + ": " + [...new Set(t.unmatched)].join(", ") + ". Enter those by hand." : "");
+    }).join(" ");
+  }
+
+  // One entry point for pasted or dropped text and images.
+  let busy = false;
+  async function importInput(source) {
+    if (busy) return;
+    busy = true;
+    const zone = document.getElementById("cgpa-import-form");
+    zone?.classList?.add("is-busy");
+    try {
+      let raw = source;
+      if (typeof source !== "string") {
+        showImport("Reading the screenshot…");
+        raw = await ocrImage(source);
+      }
+      const before = state.grades;
+      const result = importSheet(raw, "");
+      if (result.applied) undoGrades = before;
+      showImport(importMessage(result) + (result.applied || typeof source === "string" ? "" : " Try a sharper screenshot, or copy the table text and paste that."), result.applied > 0);
+    } catch (err) {
+      showImport(err.message || "Grade sheet import failed.");
+    } finally {
+      busy = false;
+      zone?.classList?.remove("is-busy");
+      render();
+    }
+  }
+
+  const isImage = f => f && (!f.type || f.type.indexOf("image/") === 0);
+  const typing = el => el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+
+  function initImport() {
+    const zone = document.getElementById("cgpa-import-form");
+    const file = document.getElementById("cgpa-import-image");
+    if (!zone || !file) return;
+    const pick = () => file.click();
+    zone.addEventListener("click", event => { if (event.target !== file) pick(); });
+    zone.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pick(); }
+    });
+    file.addEventListener("change", () => {
+      const picked = file.files && file.files[0];
+      file.value = "";
+      if (isImage(picked)) importInput(picked);
+    });
+    zone.addEventListener("dragover", event => { event.preventDefault(); zone.classList.add("drag-over"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("drag-over"));
+    zone.addEventListener("drop", event => {
+      event.preventDefault();
+      zone.classList.remove("drag-over");
+      const dt = event.dataTransfer;
+      const img = [...(dt?.files || [])].find(isImage);
+      if (img) return void importInput(img);
+      const dropped = dt?.getData?.("text/plain");
+      if (dropped && dropped.trim()) importInput(dropped);
+    });
+    // Ctrl+V anywhere on the Results tab: an image is read with OCR, text is parsed directly.
+    document.addEventListener("paste", event => {
+      const view = document.getElementById("view-results");
+      if (!view?.classList?.contains("active")) return;
+      const data = event.clipboardData;
+      const img = [...(data?.items || [])].filter(it => it.kind === "file" && it.type.indexOf("image/") === 0).map(it => it.getAsFile()).find(Boolean)
+        || [...(data?.files || [])].find(isImage);
+      if (img) { event.preventDefault(); return void importInput(img); }
+      if (typing(event.target) || typing(document.activeElement)) return;
+      const pasted = data?.getData?.("text/plain");
+      if (pasted && pasted.trim()) { event.preventDefault(); importInput(pasted); }
+    });
   }
 
   function init() {
@@ -335,47 +480,14 @@
       // The input's min/max/step block bad values before submit; empty clears the target.
       if (setTarget(target.value)) render();
     });
-    document.getElementById("cgpa-import-form")?.addEventListener("submit", event => event.preventDefault());
-    document.getElementById("cgpa-import-paste")?.addEventListener("click", () => {
-      const box = document.getElementById("cgpa-import-text");
-      const sem = document.getElementById("cgpa-import-term")?.value || "";
-      const result = importSheet(box?.value, sem);
-      showImport(importMessage(result));
-      if (result.applied && box) box.value = "";
-      render();
-    });
-    const file = document.getElementById("cgpa-import-image");
-    file?.addEventListener("change", async () => {
-      const picked = file.files && file.files[0];
-      if (!picked) return;
-      showImport("Reading the screenshot…");
-      try {
-        const textOut = await ocrImage(picked);
-        const sem = document.getElementById("cgpa-import-term")?.value || "";
-        const result = importSheet(textOut, sem);
-        showImport(importMessage(result));
-        if (!result.applied) {
-          const box = document.getElementById("cgpa-import-text");
-          if (box) box.value = textOut;
-          showImport(importMessage(result) + " The OCR text is in the box above: fix it and press Import text.");
-        }
-      } catch (err) {
-        showImport(err.message || "Screenshot import failed.");
-      }
-      file.value = "";
-      render();
-    });
-    const termSelect = document.getElementById("cgpa-import-term");
-    if (termSelect && termSelect.options && termSelect.options.length <= 1) {
-      for (const sem of order()) termSelect.append(make("option", { value: sem, textContent: catalog()[sem].label }));
-    }
+    initImport();
     document.addEventListener("planner:view", event => { if (event.detail === "results") render(); });
     document.addEventListener("planner:backup-restored", render);
   }
 
   window.CGPA = {
     storageKey, POINTS, GRADES, MIN_CGPA, credits, gradeOf, setGrade, setTarget,
-    termSummary, overall, targetPlan, parseSheet, importSheet, ocrLines, render,
+    termSummary, overall, targetPlan, parseSheet, importSheet, importInput, termIn, ocrLines, render,
     getBackup: () => structuredClone(state),
     restoreBackup: raw => put(normalize(raw))
   };

@@ -1,7 +1,10 @@
 /* Sign in with a BUET EEE email and keep the planner synced, end-to-end
    encrypted on the website and the Windows app.
 
-   - Sign-in: a 6-digit code mailed to <id>@eee.buet.ac.bd (server/planner-accounts).
+   - Sign-in: an 8-digit code mailed to <id>@eee.buet.ac.bd (server/planner-accounts).
+     If the server turns on Cloudflare Turnstile (GET /api/config gives a site key), the
+     website shows the "I'm human" check before Send code. The Windows app can't show it,
+     so it opens the website (#send-code) to send the code and takes the code back here.
    - Encryption: the student's sync passphrase -> PBKDF2-SHA256 (600k rounds, random salt)
      -> AES-GCM-256 key, made here and stored only as a non-extractable CryptoKey in this
      browser. The planner data is gzipped and encrypted before it leaves the page; the
@@ -18,7 +21,7 @@
   const API = "/api";
   const ITERATIONS = 600000;
   const MIN_PASSPHRASE = 10;
-  const SKIP = new Set(["bsd_store_rev", "bsd_planner_reminders_sent_v1", "bsd_section_v1"]);
+  const SKIP = new Set(["bsd_store_rev", "bsd_planner_reminders_sent_v1"]);
   // Keys that don't count as "this browser has planner data" on first sign-in.
   const TRIVIAL = new Set(["bsd_welcome_seen_v1", "bsd_appearance_v1", "bsd_active_sem_v1"]);
   const DEBOUNCE_MS = 5000;
@@ -146,7 +149,71 @@
   // acct: { email, token, salt, kdf, rev, hash, syncedAt }  (rev/hash = last synced point on this browser)
   let acct = null, key = null, pendingEmail = "", conflict = null, busy = false, message = "", applying = false, timer = 0;
   async function save() { await put("account", acct); }
-  async function forget() { acct = null; key = null; conflict = null; await del("account"); await del("key"); }
+  function sessionChanged() {
+    document.dispatchEvent(new Event("planner:account-session"));
+  }
+
+  async function forget() {
+    acct = null; key = null; conflict = null; sessionChanged();
+    await del("account"); await del("key");
+  }
+
+  function accountFetch(path, token, signal) {
+    return fetch(API + path, {
+      headers: { authorization: "Bearer " + token },
+      credentials: "omit", cache: "no-store", signal,
+    });
+  }
+
+  window.PlannerAccount = Object.freeze({
+    async webAssistant(body) {
+      const token = acct?.token;
+      if (!window.PLANNER_WEB || !token) return null;
+      const response = await fetch(API + "/assistant", {
+        method: body === undefined ? "GET" : "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(14000),
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      if (acct?.token !== token) return null;
+      if (!response.ok) throw Object.assign(new Error("Gemini is unavailable."), { status: response.status });
+      return response.json();
+    },
+    async fetchBooks({ bookKey, signal } = {}) {
+      if (!window.PLANNER_WEB || !acct?.token) return null;
+      const path = bookKey === undefined ? "/books" : "/books/file?" + new URLSearchParams({ key: bookKey });
+      return accountFetch(path, acct.token, signal);
+    },
+    async fetchDriveFolders({ signal } = {}) {
+      const token = acct?.token;
+      if (!token) return null;
+      if (desktop) {
+        const { status, data } = await desktop("planner_account_request", { method: "GET", path: "/drive-folders", token });
+        return !signal?.aborted && acct?.token === token && status === 200 ? data : null;
+      }
+      const response = await accountFetch("/drive-folders", token, signal);
+      return response.ok && acct?.token === token ? response.json() : null;
+    },
+    async fetchLabSheets({ file, signal } = {}) {
+      const token = acct?.token;
+      if (!token || signal?.aborted) return null;
+      const active = () => acct?.token === token && !signal?.aborted;
+      const path = "/lab-sheets";
+      if (desktop) {
+        if (file) {
+          const bytes = await desktop("planner_lab_sheet", { file, token });
+          return active() ? new Uint8Array(bytes) : null;
+        }
+        const { status, data } = await desktop("planner_account_request", { method: "GET", path, token });
+        return active() && status === 200 ? data : null;
+      }
+      const route = file ? path + "/file?" + new URLSearchParams({ file }) : path;
+      const response = await accountFetch(route, token, signal);
+      if (!response.ok || !active()) return null;
+      const data = file ? new Uint8Array(await response.arrayBuffer()) : await response.json();
+      return active() ? data : null;
+    },
+  });
 
   async function syncNow() {
     if (!acct?.token || !key || busy || applying) return;
@@ -208,19 +275,64 @@
   setInterval(() => { if (document.visibilityState === "visible") syncNow(); }, POLL_MS);
   window.addEventListener("pagehide", () => { if (timer) { clearTimeout(timer); syncNow(); } });
 
+  // ── "I'm human" check (Cloudflare Turnstile, only when the server has it set up) ──
+  const DIGITS = 8;
+  let config = null, human = null;
+  async function serverConfig() {
+    if (!config) config = await api("GET", "/config").catch(() => ({}));
+    return config;
+  }
+  function loadTurnstile() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true;
+      s.onload = () => window.turnstile ? resolve(window.turnstile) : reject(new Error("The human check didn't load."));
+      s.onerror = () => reject(new Error("The human check didn't load. Check your connection."));
+      document.head.append(s);
+    });
+  }
+  // Fills `box` with the widget when the server asks for it; remembers the token it gives.
+  async function humanCheck(box) {
+    human = null;
+    const { turnstileSiteKey } = await serverConfig();
+    if (!turnstileSiteKey || desktop) return;
+    const ts = await loadTurnstile();
+    human = { token: "", reset: () => {} };
+    const id = ts.render(box, {
+      sitekey: turnstileSiteKey, action: "send-code", theme: "auto",
+      callback: t => { if (human) human.token = t; },
+      "expired-callback": () => { if (human) human.token = ""; },
+    });
+    human.reset = () => { human.token = ""; ts.reset(id); };
+  }
+
   // ── actions ──
+  let lastEmail = "";
   async function sendCode(email) {
     email = email.trim().toLowerCase();
     if (!/^[a-z0-9._%+-]+@eee\.buet\.ac\.bd$/.test(email)) throw new Error("Use your BUET EEE email, like id@eee.buet.ac.bd.");
-    await api("POST", "/auth/start", { email });
+    if (desktop && (await serverConfig()).turnstileSiteKey) {
+      await desktop("learn_open_link", { link: "send-code" });
+      pendingEmail = email;
+      setMessage("Your browser opened the planner website. Send the code to " + email + " there (it asks you to tick an \"I'm human\" box), then type the code here.");
+      return;
+    }
+    if (human && !human.token) throw new Error("Tick the \"I'm human\" box first.");
+    try { await api("POST", "/auth/start", human ? { email, turnstile: human.token } : { email }); }
+    finally { human?.reset(); }
     pendingEmail = email;
-    setMessage("Code sent to " + email + ". Check Inbox and Junk.");
+    setMessage("Code sent to " + email + ". Check Inbox and Junk." + (handoff ? " Type it in the Windows app, or here to sign in on this browser." : ""));
   }
+  // The Windows app opens the site at #send-code: go straight to this card.
+  const handoff = !desktop && location.hash === "#send-code";
 
   async function verify(code) {
     const device = (navigator.userAgentData?.platform || navigator.platform || "browser").slice(0, 40);
     const r = await api("POST", "/auth/verify", { email: pendingEmail, code, device });
     acct = { email: r.email, token: r.token, salt: r.vault?.salt || null, kdf: r.vault?.kdf || null };
+    sessionChanged();
     pendingEmail = ""; await save();
     setMessage(r.vault ? "Signed in. Enter your sync passphrase to open your synced planner." : "Signed in. Make a sync passphrase to turn on encrypted sync.");
   }
@@ -351,12 +463,18 @@
     if (!acct) {
       hint.textContent = "Sign in with your BUET EEE email to sync your planner across devices. It is encrypted with a passphrase only you know, so nobody else, not even the planner's server, can read it.";
       if (!pendingEmail) {
-        const email = h("input", { type: "email", autocomplete: "email", placeholder: "id@eee.buet.ac.bd", required: true, spellcheck: false });
-        body.append(form(run(() => sendCode(email.value)), field("BUET EEE email", email), h("button", { type: "submit", class: "planner-button", textContent: "Send code" })));
+        const email = h("input", { type: "email", autocomplete: "email", placeholder: "id@eee.buet.ac.bd", required: true, spellcheck: false, value: lastEmail });
+        const check = h("div", { class: "sync-human" });
+        body.append(form(run(() => sendCode(email.value)), field("BUET EEE email", email), check, h("button", { type: "submit", class: "planner-button", textContent: "Send code" })));
+        humanCheck(check).catch(err => setMessage(err.message));
       } else {
-        const code = h("input", { inputMode: "numeric", autocomplete: "one-time-code", pattern: "\\d{6}", maxLength: 6, required: true, placeholder: "e.g. 123456" });
-        body.append(form(run(() => verify(code.value)), field("6-digit code", code), h("button", { type: "submit", class: "planner-button", textContent: "Sign in" })),
-          h("div", { class: "planner-actions" }, btn("Send a new code", run(() => sendCode(pendingEmail))), btn("Use another email", () => { pendingEmail = ""; setMessage(""); render(); })));
+        const code = h("input", { inputMode: "numeric", autocomplete: "one-time-code", pattern: "\\d{" + DIGITS + "}", maxLength: DIGITS, required: true, placeholder: "e.g. 12345678" });
+        body.append(form(run(() => verify(code.value)), field(DIGITS + "-digit code", code), h("button", { type: "submit", class: "planner-button", textContent: "Sign in" })),
+          h("div", { class: "planner-actions" }, btn("Send a new code", run(async () => {
+          // With the human check on (website), a new code needs a fresh tick: back to the form.
+          if (!desktop && (await serverConfig()).turnstileSiteKey) { lastEmail = pendingEmail; pendingEmail = ""; render(); return; }
+          await sendCode(pendingEmail);
+        })), btn("Use another email", () => { pendingEmail = ""; setMessage(""); render(); })));
         setTimeout(() => code.focus(), 0);
       }
     } else if (!key) {
@@ -399,11 +517,10 @@
   // platform.js says data stays in this browser; with sync on that's no longer the whole story.
   function hints() {
     const on = !!(acct && key);
-    const backup = document.getElementById("backup-hint"), section = document.getElementById("section-hint");
+    const backup = document.getElementById("backup-hint");
     if (backup) backup.textContent = on
-      ? "Encrypted sync keeps your planner in your account too. A JSON backup is still a good extra copy; Import restores it here or in the Windows app."
+      ? "Encrypted sync keeps your planner and Study data in your account too. A JSON backup is still a good extra copy (tutor API keys are never in it); Import restores it here or in the Windows app."
       : "Your planner is saved on " + localCopy + ". Sign in above to sync it, or export a JSON backup.";
-    if (section) section.textContent = "Join your section to see extra classes, CTs and assignments your CR posts. Your CR never sees your own planner.";
   }
 
   function mount() {
@@ -416,10 +533,16 @@
       h("p", { class: "cgpa-hint", id: "sync-status", role: "status" }));
     grid.prepend(card);
     render();
+    if (handoff) {
+      document.querySelector('[data-view="settings"]')?.click();
+      setMessage("Send your sign-in code from here, then type it in the Windows app.");
+      card.scrollIntoView({ block: "start" });
+    }
   }
 
   (async () => {
     try { acct = (await get("account")) || null; key = acct ? (await get("key")) || null : null; } catch (err) { message = err.message; }
+    sessionChanged();
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
     if (acct && key) syncNow();
   })();

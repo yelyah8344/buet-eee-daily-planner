@@ -273,7 +273,8 @@
     return put({ ...state, progress });
   }
 
-  // Use the saved folder or infer it from the L-2 T-2 folder name.
+  // The study folder of a term: its own saved folder, else the L-2 T-2 folder with the term
+  // swapped in while preserving any suffix in the user's existing course folder name.
   function rootFor(term) {
     term = term || currentTerm();
     if (term === "L2T2") return state.root;
@@ -306,7 +307,8 @@
     const field = document.querySelector(".study-root");
     const save = byId("study-root-save");
     if (!field || !save || !window.PlannerHandbookFiles) return;
-    if (window.PLANNER_WEB) { field.hidden = true; save.hidden = true; }
+    // The website ships every handbook (handbooks/), so it needs no folder field or upload button.
+    if (window.PLANNER_WEB) { field.hidden = true; save.hidden = true; return; }
     const input = el("input");
     input.type = "file"; input.accept = ".pdf,application/pdf"; input.multiple = true; input.hidden = true;
     const add = button("Add handbook PDFs", () => input.click());
@@ -332,8 +334,7 @@
   // ── Handbook text (PDF.js, loaded on demand) ──
   const sectionPages = new Map();
 
-  // An imported or configured handbook takes precedence over the bundled copy.
-  // ("<term folder>\\2-2 Handbooks\\EEE205.pdf"); the last one read is kept in memory.
+  // An imported or configured handbook takes precedence over the full bundled copy.
   let handbookCache = { key: "", data: null };
   async function handbookData(code) {
     const root = window.PLANNER_WEB ? "" : rootFor(termOf(code));
@@ -346,6 +347,13 @@
       if (!bytes && invoke && root) {
         try { bytes = await invoke("study_handbook", { root, course: code }); } catch { /* missing folder handbook */ }
       }
+      const bundled = window.BUET_HANDBOOKS?.[termOf(code)]?.[code]?.file;
+      if (!bytes && bundled) {
+        try {
+          const response = await fetch(bundled);
+          if (response.ok) bytes = await response.arrayBuffer();
+        } catch { /* handbook is unavailable */ }
+      }
       handbookCache = { key, data: bytes ? new Uint8Array(bytes) : null };
     }
     // PDF.js takes ownership of the buffer it is given, so hand it a copy.
@@ -355,15 +363,14 @@
   async function excerptFor(code, topic) {
     if (topic.noText) return { text: "", note: "This section is mostly page images and tables, so the tutor gets no handbook text. Describe the figure or table you are working from." };
     const data = await handbookData(code);
-    const bundled = window.BUET_HANDBOOKS?.[termOf(code)]?.[code]?.file;
-    if (!data && !bundled) return { text: "", note: window.PLANNER_WEB
-      ? "No handbook PDF for this course yet. Press Add handbook PDFs and pick a file named like " + code.replace(/\s+/g, "") + ".pdf so the tutor can read it."
+    if (!data) return { text: "", note: window.PLANNER_WEB
+      ? "This course has no handbook on the site yet, so the tutor teaches without it."
       : "Add the course PDF with Add handbook PDFs or set this term's study folder so the tutor can read it." };
     const asset = path => new URL("vendor/pdfjs/" + path, location.href).href;
     const pdfjs = await import(asset("pdf.min.mjs"));
     if (!pdfjs.GlobalWorkerOptions.workerSrc) pdfjs.GlobalWorkerOptions.workerSrc = asset("pdf.worker.min.mjs");
     const task = pdfjs.getDocument({
-      ...(data ? { data } : { url: new URL(bundled, location.href).href }),
+      data,
       cMapUrl: asset("cmaps/"), standardFontDataUrl: asset("standard_fonts/"),
       wasmUrl: asset("wasm/"), iccUrl: asset("iccs/"), isEvalSupported: false,
     });
@@ -406,6 +413,51 @@
       const m = /^(\d+)\.\s/.exec(name);
       return m && Number(m[1]) === number;
     });
+  }
+
+  // Opens the course handbook in the reader, at the topic's section when one is given.
+  async function openHandbook(course, topic, record = true) {
+    if (!window.PlannerHandbookReader) return false;
+    setStatus("Opening the " + course.code + " handbook…");
+    try {
+      const data = await handbookData(course.code);
+      if (!data) {
+        setStatus(window.PLANNER_WEB
+          ? "This course has no handbook on the site yet."
+          : "No handbook found for " + course.code + ". Add the course PDF with Add handbook PDFs or set this term's study folder.");
+        return false;
+      }
+      const known = topic ? sectionPages.get(course.code + "/" + topic.section) : 0;
+      const opened = await window.PlannerHandbookReader.open({
+        title: course.code + " · " + course.title + (topic ? " · " + topic.section + " " + topic.title : ""),
+        fileName: course.code.replace(/\s+/g, "") + ".pdf",
+        data,
+        page: known,
+        findPage: topic && !known ? pdf => findSectionPage(pdf, course.code, topic) : null,
+      });
+      setStatus("");
+      if (!opened) return false;
+      if (record) window.PlannerDashboard?.recordFile({
+        sem: termOf(course.code), id: "handbook:" + course.code,
+        title: course.code + " · " + course.title,
+        open: () => openHandbook(course, topic, false),
+      });
+      return true;
+    } catch (error) {
+      setStatus("Could not open the handbook: " + String(error?.message || error));
+      return false;
+    }
+  }
+
+  async function findSectionPage(pdf, code, topic) {
+    const pattern = headingPattern(topic);
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const text = (await (await pdf.getPage(n)).getTextContent()).items.map(i => i.str || "").join(" ").replace(/\s+/g, " ").trim();
+      if (isContentsPage(text) || !pattern.test(text)) continue;
+      sectionPages.set(code + "/" + topic.section, n);
+      return n;
+    }
+    return 0;
   }
 
   // ── Rendering ──
@@ -527,6 +579,7 @@
     actions.append(
       button("Teach me", () => window.Learn?.startForSection(course, topic, "teach")),
       button("Practice", () => window.Learn?.startForSection(course, topic, "practice")),
+      button("Read", () => void openHandbook(course, topic)),
     );
     const mark = el("select", "study-mark");
     mark.setAttribute("aria-label", "Status of " + course.code + " " + topic.section);
@@ -557,9 +610,51 @@
         if (from) edges.push({ from, to: node });
       }
     }
+    // Each source with long edges gets its own lane, so its edges share one bus and edges from
+    // different sources don't sit on top of each other.
+    const lanes = new Map();
+    for (const e of edges) {
+      const long = needsLane(e.from, e.to);
+      if (long && !lanes.has(e.from)) lanes.set(e.from, lanes.size % 3);
+      e.d = edgePath(e.from, e.to, long ? lanes.get(e.from) : 0);
+    }
     const width = PAD * 2 + chapters.length * NODE_W + (chapters.length - 1) * COL_GAP;
     const height = PAD * 2 + Math.max(...nodes.map(n => n.y)) + NODE_H + 14;
     return { nodes, edges, width, height };
+  }
+
+  const STEP = NODE_H + ROW_GAP + 14;
+  const needsLane = (from, to) => from.x === to.x ? to.y - from.y !== STEP : to.x - from.x !== NODE_W + COL_GAP;
+
+  // Polyline with rounded corners.
+  function roundedPath(pts, r = 6) {
+    let d = "M" + pts[0][0] + " " + pts[0][1];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [px, py] = pts[i - 1], [x, y] = pts[i], [nx, ny] = pts[i + 1];
+      const a = Math.min(r, Math.hypot(x - px, y - py) / 2), b = Math.min(r, Math.hypot(nx - x, ny - y) / 2);
+      const ux = Math.sign(x - px), uy = Math.sign(y - py), vx = Math.sign(nx - x), vy = Math.sign(ny - y);
+      d += "L" + (x - ux * a) + " " + (y - uy * a) + "Q" + x + " " + y + " " + (x + vx * b) + " " + (y + vy * b);
+    }
+    const [lx, ly] = pts[pts.length - 1];
+    return d + "L" + lx + " " + ly;
+  }
+
+  // An edge leaves the prerequisite's right edge and enters the dependent's left edge (or drops
+  // bottom to top between neighbours in one column). Anything longer runs in the gaps: out into
+  // the column gap, along the empty strip above the source's row, then down the gap before the
+  // target, so it never crosses a box.
+  function edgePath(from, to, lane) {
+    const fy = from.y + NODE_H / 2, ty = to.y + NODE_H / 2, end = to.x - 2;
+    if (from.x === to.x) {
+      if (to.y - from.y === STEP) return "M" + (from.x + NODE_W / 2) + " " + (from.y + NODE_H) + "L" + (to.x + NODE_W / 2) + " " + (to.y - 2);
+      const gx = from.x - COL_GAP / 2 + 4 + lane * 5;
+      return roundedPath([[from.x, fy], [gx, fy], [gx, ty], [end, ty]]);
+    }
+    const sx = from.x + NODE_W;
+    if (to.x - from.x === NODE_W + COL_GAP) return `M${sx} ${fy}C${sx + 24} ${fy} ${end - 24} ${ty} ${end} ${ty}`;
+    const gx1 = sx + COL_GAP / 2 - 6 + lane * 6, gx2 = to.x - COL_GAP / 2 + 6 - lane * 6;
+    const cy = Math.min(from.y, to.y) - 9 - lane * 5;
+    return roundedPath([[sx, fy], [gx1, fy], [gx1, cy], [gx2, cy], [gx2, ty], [end, ty]]);
   }
 
   function svg(tag, attrs, text) {
@@ -581,14 +676,7 @@
     marker.append(svg("path", { d: "M0 0L10 5L0 10z", class: "study-map-arrowhead" }));
     defs.append(marker);
     root.append(defs);
-    for (const { from, to } of edges) {
-      const sameCol = from.x === to.x;
-      const x1 = sameCol ? from.x + NODE_W / 2 : from.x + NODE_W, y1 = sameCol ? from.y + NODE_H : from.y + NODE_H / 2;
-      const x2 = sameCol ? to.x + NODE_W / 2 : to.x, y2 = sameCol ? to.y : to.y + NODE_H / 2;
-      // Same column: a straight drop for neighbours; a bow out to the left when skipping rows.
-      const skip = sameCol && to.y - from.y > NODE_H + ROW_GAP + 20;
-      const d = skip ? `M${from.x} ${from.y + NODE_H / 2}C${from.x - 30} ${from.y + NODE_H / 2} ${to.x - 30} ${to.y + NODE_H / 2} ${to.x - 2} ${to.y + NODE_H / 2}`
-        : sameCol ? `M${x1} ${y1}L${x2} ${y2 - 2}` : `M${x1} ${y1}C${x1 + 24} ${y1} ${x2 - 24} ${y2} ${x2 - 2} ${y2}`;
+    for (const { from, to, d } of edges) {
       root.append(svg("path", { d, class: "study-map-edge", "marker-end": "url(#study-arrow)" }));
     }
     for (const node of nodes) {
@@ -644,6 +732,10 @@
       if (setRoot(byId("study-root").value)) { clearReading(); setStatus("Folder saved for " + termLabel(currentTerm()) + "."); void render(); }
     });
     window.StudyDraw?.mount(byId("study-draw"));
+    byId("study-open-handbook")?.addEventListener("click", () => {
+      const course = catalog().find(c => c.code === selected);
+      if (course) void openHandbook(course);
+    });
     byId("study-map-toggle").addEventListener("click", () => {
       mapOpen = !mapOpen;
       byId("study-map-toggle").textContent = mapOpen ? "Hide map" : "Show map";
@@ -661,6 +753,13 @@
     statusOf, setProgress, setRoot, rootFor, counts,
     terms: studyTerms, term: currentTerm, termOf, headingPattern, isContentsPage, readingFor,
     setTerm: term => { if (!studyTerms().includes(term)) return false; sem = term; selected = ""; void render(); return true; },
+    selectCourse(term, code) {
+      if (!catalog(term).some(course => course.code === code)) return false;
+      sem = term;
+      selected = code;
+      void render();
+      return true;
+    },
     topicTitle: (code, section) => { const found = findTopic(code, section); return found ? code + " " + section + " " + found.topic.title : ""; },
     getSession, saveSession, getNotes, addNotes, clearNotes, knownText, reviewedClaims, prereqs, mapLayout,
     root: () => rootFor(),

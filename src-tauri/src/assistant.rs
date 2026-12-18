@@ -337,7 +337,7 @@ pub async fn assistant_ask(
 mod tests {
     use super::*;
 
-    /// Regression: building the assistant's HTTP client panicked
+    /// Regression for 1.8.0 not launching: building the assistant's HTTP client panicked
     /// because no rustls crypto provider was installed.
     #[test]
     fn assistant_client_builds_after_tls_provider_install() {

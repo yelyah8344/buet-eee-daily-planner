@@ -18,6 +18,15 @@
   const threadKey = () => semester() + ":" + provider.value;
   const thread = () => threads.get(threadKey()) || [];
   const offline = () => provider.value === "offline";
+  const gemini = () => provider.value === "gemini";
+  const studyGemini = () => provider.value === "study-gemini";
+  const web = window.PLANNER_WEB === true;
+  let accountVersion = 0;
+  let availabilityCheck = 0;
+  let geminiMode;
+  let studyKey = false;
+  let studyKeyCheck = 0;
+  let modeChosen = false;
 
   function notice(message, error = false) {
     byId("feedback").textContent = message;
@@ -25,13 +34,17 @@
   }
 
   function updateControls() {
-    const canSend = offline() ? !!snapshot : ready;
+    const canSend = offline() || studyGemini() ? !!snapshot : ready;
     byId("send").disabled = pending || !canSend;
+    byId("send").textContent = studyGemini() ? "Run offline" : "Send";
+    byId("ask-gemini").hidden = !studyGemini();
+    byId("ask-gemini").disabled = pending || !studyKey;
+    byId("study-settings").hidden = !studyGemini();
     byId("clear").disabled = pending || !thread().length;
     byId("provider").disabled = pending;
     byId("undo").hidden = !undoByThread.has(threadKey());
     byId("undo").disabled = pending;
-    const hideProvider = offline();
+    const hideProvider = offline() || studyGemini();
     for (const id of ["assistant-settings", "assistant-options"]) {
       const el = document.getElementById(id);
       if (el) el.hidden = hideProvider;
@@ -40,11 +53,11 @@
 
   function render(extra) {
     const messages = extra ? [...thread(), extra] : thread();
-    transcript.replaceChildren(...messages.map(({role, content}) => {
+    transcript.replaceChildren(...messages.map(({role, content, source}) => {
       const entry = document.createElement("article");
       entry.className = "assistant-message is-" + role;
       const label = document.createElement("strong");
-      label.textContent = role === "user" ? "You" : title();
+      label.textContent = role === "user" ? "You" : source || title();
       const text = document.createElement("p");
       text.textContent = content;
       entry.append(label, text);
@@ -60,7 +73,7 @@
   // Ollama and offers the model download.
   function showSetup(s) {
     byId("local-status").textContent = s.text;
-    if (!offline()) {
+    if (!offline() && !gemini() && !studyGemini()) {
       ready = s.phase === "ready";
       byId("status").textContent = s.text;
     }
@@ -75,11 +88,59 @@
     showSetup(await window.AISetup.check());
   }
 
+  async function checkGemini() {
+    const check = ++availabilityCheck;
+    const result = await window.PlannerAccount?.webAssistant().catch(() => null);
+    if (check !== availabilityCheck) return;
+    if (result?.available && !geminiMode) {
+      geminiMode = document.createElement("option");
+      geminiMode.value = "gemini";
+      geminiMode.textContent = "Gemini (Workspace)";
+      provider.append(geminiMode);
+      if (offline() && !modeChosen && !pending) {
+        provider.value = "gemini";
+        selectProvider();
+      }
+    }
+  }
+
+  async function checkStudyKey() {
+    const check = ++studyKeyCheck;
+    const keys = await invoke("learn_keys_status").catch(() => null);
+    if (check !== studyKeyCheck) return;
+    studyKey = keys?.gemini === true;
+    if (studyKey && !modeChosen && !pending && !studyGemini()) {
+      provider.value = "study-gemini";
+      selectProvider();
+    }
+    if (studyGemini()) {
+      byId("status").textContent = studyKey ? "" : "Connect Google Gemini in Study tutor settings to ask study questions.";
+      updateControls();
+    }
+  }
+
+  function accountChanged() {
+    accountVersion++;
+    if (geminiMode) {
+      const wasGemini = gemini();
+      geminiMode.remove();
+      geminiMode = null;
+      for (const map of [threads, questions, pendingOffline, undoByThread]) {
+        for (const key of map.keys()) if (key.endsWith(":gemini")) map.delete(key);
+      }
+      if (wasGemini) {
+        provider.value = "offline";
+        selectProvider();
+      }
+    }
+    void checkGemini();
+  }
+
   function limitContext(context) {
     if (!context) return null;
     const bytes = new TextEncoder();
     while (bytes.encode(JSON.stringify(context)).length > 17000) {
-      const lists = [context.classes, context.deadlines, context.studyPlans];
+      const lists = [context.classes, context.deadlines];
       const largest = lists.filter(list => list?.length).sort((a,b) => b.length - a.length)[0];
       if (!largest) break;
       largest.pop();
@@ -385,11 +446,12 @@
     "What\u2019s due this week?",
     "Help me plan my next study session."
   ];
+  const STUDY_EXAMPLES = ["Explain how a transformer works.", "How do I use the Laplace transform to solve a differential equation?"];
 
-  function sendOffline(question) {
+  function sendOffline(question, fallbackMessage = "") {
     const key = threadKey();
     const current = snapshot();
-    const next = { role: "user", content: question.trim() };
+    const next = { role: "user", content: question.trim(), localOnly: true };
     input.value = "";
     render(next);
     try {
@@ -402,9 +464,10 @@
       } else {
         answer = result.ask ? result.ask + " No changes were saved." : result.answer;
       }
-      const messages = [...(threads.get(key) || []), next, { role: "assistant", content: answer }];
+      const messages = [...(threads.get(key) || []), next, { role: "assistant", content: answer,
+        source: "Offline commands", localOnly: true }];
       threads.set(key, messages.slice(-24));
-      notice("");
+      notice(fallbackMessage);
     } catch (error) {
       if (!input.value) input.value = question;
       notice(error.message || String(error), true);
@@ -413,40 +476,99 @@
     }
   }
 
+  async function askStudyGemini(question) {
+    const content = question.trim();
+    if (!content || pending || !studyGemini() || !studyKey) return;
+    if (snapshot && (explicitEdits(content) || pendingOffline.has(threadKey()))) {
+      sendOffline(question, "Handled on this device.");
+      return;
+    }
+    const key = threadKey();
+    const next = { role: "user", content };
+    const messages = [...(threads.get(key) || []).filter(message => !message.localOnly).slice(-6), next];
+    pending = true;
+    input.value = "";
+    notice("Asking Gemini…");
+    render(next);
+    let timer;
+    try {
+      const ui = window.LearnUI;
+      const tutor = ui.modelFor("main");
+      const model = tutor.startsWith("gemini:") ? tutor : "gemini:gemini-3.5-flash-lite";
+      const answer = await ui.chat({
+        model,
+        system: "Answer general electrical engineering and study questions clearly. You cannot access or change the user's planner. For requests about personal records, ask the user to use Run offline.",
+        messages: messages.map(({role, content}) => ({ role, content: content.slice(0, 1800) })),
+        onTicket: ticket => { timer = setTimeout(() => ui.cancel(ticket), 20000); },
+      });
+      if (key !== threadKey()) return;
+      const turns = [...(threads.get(key) || []), next, { role: "assistant", content: answer }];
+      threads.set(key, turns.slice(-24));
+      notice("");
+    } catch {
+      if (key === threadKey() && snapshot) sendOffline(question, "Gemini is unavailable. Used offline commands.");
+    } finally {
+      clearTimeout(timer);
+      pending = false;
+      render();
+    }
+  }
+
   async function send(question) {
     if (pending || !question.trim() || !snapshot) return;
-    if (offline()) { sendOffline(question); return; }
+    if (offline() || studyGemini()) { sendOffline(question); return; }
     if (!ready) return;
     pending = true;
     input.value = "";
     const key = threadKey();
     const current = snapshot();
+    const cloud = gemini();
+    const version = accountVersion;
+    const stillActive = () => !cloud || (version === accountVersion && key === threadKey());
     const next = { role: "user", content: question.trim() };
     const editing = editIntent(next.content, questions.has(key));
     const evidence = [questions.get(key), next.content].filter(Boolean).join("\n").slice(-5500);
     if (!editing) questions.delete(key);
-    notice("Thinking on this PC\u2026");
+    notice(cloud ? "Asking Gemini\u2026" : "Thinking on this PC\u2026");
     render(next);
     try {
       let context = byId("context").checked ? window.PlannerTools.assistantContext(current) : undefined;
-      if (editing) {
+      if (editing || cloud) {
         context = { today: window.PlannerTools.dateString(new Date()), ...context };
-        if (byId("context").checked) {
+        if (cloud || byId("context").checked) {
           context.courseCodes = current.courses.map(({code,name}) => ({code,name}));
         }
       }
-      const history = [...(threads.get(key) || []).slice(-6), next].map(message => ({
-        ...message, content: message.content.slice(0, 1800)
+      const previous = (threads.get(key) || []).filter(message => !message.localOnly);
+      const history = [...previous.slice(-6), next].map(({role, content}) => ({
+        role, content: content.slice(0, 1800)
       }));
-      const direct = editing && explicitEdits(next.content);
-      let answer = direct ? "" : await invoke("assistant_ask", {
-        messages: history, context: limitContext(context), editMode: editing
-      });
+      const direct = !cloud && editing && explicitEdits(next.content);
+      let answer, cloudProposal;
+      if (cloud) {
+        try {
+          cloudProposal = await window.PlannerAccount.webAssistant({ messages: history, context: limitContext(context) });
+          if (!cloudProposal || typeof cloudProposal.reply !== "string" || !Array.isArray(cloudProposal.actions)) {
+            throw new Error("Gemini is unavailable.");
+          }
+        } catch (error) {
+          if (stillActive()) sendOffline(question, error.status === 429
+            ? "Gemini reached its limit. Used offline commands."
+            : "Gemini is unavailable. Used offline commands.");
+          return;
+        }
+        if (!stillActive()) return;
+        answer = cloudProposal.reply;
+      } else {
+        answer = direct ? "" : await invoke("assistant_ask", {
+          messages: history, context: limitContext(context), editMode: editing
+        });
+      }
       if (editing) {
-        const proposal = direct ? {reply:"", actions:direct} : editReply(answer);
+        const proposal = cloud ? cloudProposal : direct ? {reply:"", actions:direct} : editReply(answer);
         answer = proposal.reply.trim();
         questions.delete(key);
-        if (proposal.actions.length) {
+        if (editing && proposal.actions.length) {
           try {
             checkEditDetails(proposal.actions, evidence, current.courses);
             const update = editPlanner(current.sem, proposal.actions);
@@ -460,6 +582,8 @@
           questions.set(key, evidence);
         }
         if (!answer) answer = "What would you like to change? No changes were saved.";
+      } else if (cloud && cloudProposal.actions.length) {
+        answer = "What would you like to change? No changes were saved.";
       }
       const messages = [...(threads.get(key) || []), next, {role:"assistant", content:answer}];
       threads.set(key, messages.slice(-24));
@@ -489,16 +613,23 @@
       render();
       return;
     }
-    byId("context").checked = true;
-    byId("disclosure").textContent = "Qwen runs free on this computer via Ollama. No API key or paid subscription is needed.";
+    ready = gemini();
+    byId("context").checked = !gemini() && !studyGemini();
+    byId("status").textContent = "";
+    byId("disclosure").textContent = gemini()
+      ? "Gemini receives your message and recent chat. Select the checkbox to also share upcoming classes and deadlines. Choose Offline commands to keep requests on this device."
+      : studyGemini()
+        ? "Ask Gemini sends your study question and recent Gemini messages to Google using your Study key. Keep personal information out of Gemini messages. Use Run offline for classes, marks, and assignments."
+        : "Qwen runs free on this computer via Ollama. No API key or paid subscription is needed.";
     notice("");
     const ex = byId("examples");
-    ex.replaceChildren(...AI_EXAMPLES.map(t => {
+    ex.replaceChildren(...(studyGemini() ? STUDY_EXAMPLES : AI_EXAMPLES).map(t => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "planner-button"; b.textContent = t; return b;
     }));
     render();
-    void checkConnection();
+    if (studyGemini() && !studyKey) byId("status").textContent = "Connect Google Gemini in Study tutor settings to ask study questions.";
+    if (!gemini() && !studyGemini()) void checkConnection();
   }
 
   byId("setup").addEventListener("click", async () => {
@@ -524,9 +655,22 @@
       notice(error.message || String(error), true);
     }
   });
-  byId("settings").addEventListener("click", () => document.querySelector('[data-view="settings"]')?.click());
+  function openSettings() {
+    if (window.PlannerNav) window.PlannerNav.open("settings");
+    else document.querySelector('[data-view="settings"]')?.click();
+  }
+  byId("settings").addEventListener("click", openSettings);
+  byId("study-settings").addEventListener("click", () => {
+    openSettings();
+    document.getElementById("learn-settings")?.scrollIntoView({ block: "start" });
+  });
+  byId("ask-gemini").addEventListener("click", () => void askStudyGemini(input.value));
   byId("refresh").addEventListener("click", () => void checkConnection());
-  provider.addEventListener("change", selectProvider);
+  provider.addEventListener("change", () => {
+    modeChosen = true;
+    selectProvider();
+    if (studyGemini()) void checkStudyKey();
+  });
   byId("form").addEventListener("submit", event => {
     event.preventDefault();
     void send(input.value);
@@ -548,16 +692,27 @@
       notice("");
     }
     if (document.getElementById("view-assistant").classList.contains("active")) render();
-    else if (offline()) updateControls();
+    else if (offline() || studyGemini()) updateControls();
   });
   document.addEventListener("planner:view", event => {
-    if (event.detail === "settings") void checkConnection();
+    if (event.detail === "settings" && !web) void checkConnection();
     if (event.detail === "assistant") {
       render();
-      if (!offline()) void checkConnection();
+      if (web && !geminiMode) void checkGemini();
+      if (invoke) void checkStudyKey();
+      if (!web && !offline() && !studyGemini()) void checkConnection();
     }
   });
   for (const control of [byId("setup"), byId("refresh")]) control.disabled = !invoke;
+  if (invoke) {
+    byId("study-mode").hidden = false;
+    byId("study-mode").disabled = false;
+  }
+  if (web) {
+    byId("local-mode").remove();
+    document.addEventListener("planner:account-session", accountChanged);
+    window.addEventListener("online", () => { if (!geminiMode) void checkGemini(); });
+  }
   selectProvider();
   // Pure parser functions, exposed for the Node test suite (tests/). No UI uses this.
   window.AssistantParser = Object.freeze({readOffline, editIntent, to24hTime, explicitEdits, statedTimes, checkEditDetails});

@@ -137,3 +137,33 @@ test("grades persist and survive JSON export/import", () => {
   second.window.__BSD_TEST__.importData(JSON.stringify(old));
   assert.equal(second.window.CGPA.gradeOf("L2T2", "EEE 207"), "A-", "older exports leave grades alone");
 });
+
+test("termIn reads level/term headings in the forms result pages and OCR give", () => {
+  const C = boot().window.CGPA;
+  assert.equal(C.termIn("Level-2 Term-1 Result"), "L2T1");
+  assert.equal(C.termIn("Level 1, Term II"), "L1T2");
+  assert.equal(C.termIn("L-4 T-2"), "L4T2");
+  assert.equal(C.termIn("L3T1"), "L3T1");
+  assert.equal(C.termIn("Total credits 3.00"), null);
+});
+
+test("importSheet splits a transcript at term headings and saves each term", () => {
+  const C = boot().window.CGPA;
+  const res = C.importSheet([
+    "Level-1 Term-1",
+    "EEE 101 Electrical Circuits I 3.00 A+ 4.00",
+    "CSE 109 Computer Programming 3.00 A 3.75",
+    "Level-1 Term-2",
+    "EEE 105 Electrical Circuits II 3.00 B+ 3.25",
+  ].join("\n"));
+  assert.equal(res.applied, 3);
+  assert.deepEqual([...res.terms.map(t => t.sem + ":" + t.applied)], ["L1T1:2", "L1T2:1"]);
+  assert.equal(C.gradeOf("L1T1", "EEE 101"), "A+");
+  assert.equal(C.gradeOf("L1T2", "EEE 105"), "B+");
+});
+
+test("parseSheet ignores table-border noise from OCR", () => {
+  const C = boot().window.CGPA;
+  const rows = C.parseSheet("|EEE 201 | Electronic Circuits | [3.00 |A+ ~~ |4.00]\n|EEE 205 | Energy Conversion 11{3.00 |B |3.00]");
+  assert.deepEqual([...rows.map(r => r.code + " " + r.grade + " " + r.credits)], ["EEE 201 A+ 3", "EEE 205 B 3"]);
+});

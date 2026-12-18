@@ -117,7 +117,6 @@ var routine=[];
 var events=[];
 var marks=[];
 var assignments=[];
-var handbookCatalog=window.BUET_HANDBOOKS||{};
 var tools=window.PlannerTools;
 var viewingWeek;
 var editingOccurrence;
@@ -339,22 +338,49 @@ setStatus("Switched to "+SEMESTERS[semId].label);
 }
 
 /* ── Navigation ── */
+var VIEW_NAV_PARENTS={routine:"overview",practice:"academics",study:"academics",notebooks:"academics"};
+function navViewFor(view){return VIEW_NAV_PARENTS[view]||view;}
+function activeViewId(){
+var v=document.querySelector(".view.active");
+if(v&&v.id&&v.id.indexOf("view-")===0)return v.id.slice(5);
+var b=document.querySelector("nav [data-view].active");
+return b?b.getAttribute("data-view"):"overview";
+}
+function syncAcademicsSubnav(view){
+var subnav=document.getElementById("academics-subnav");
+if(!subnav)return;
+var isAcad=view==="academics"||VIEW_NAV_PARENTS[view]==="academics";
+subnav.hidden=!isAcad;
+subnav.querySelectorAll("[data-academics-link]").forEach(function(btn){
+btn.setAttribute("aria-pressed",btn.getAttribute("data-academics-link")===view?"true":"false");
+});
+}
+function openView(view){
+if(!view)return false;
+var target=document.getElementById("view-"+view);
+var navTarget=navViewFor(view);
+var btns=document.querySelectorAll("[data-view]");
+var match=document.querySelector('[data-view="'+navTarget+'"]');
+if(!target&&!match)return false;
+btns.forEach(function(b){b.classList.remove("active");b.removeAttribute("aria-current");});
+if(match){match.classList.add("active");match.setAttribute("aria-current","page");}
+window.scrollTo?.(0,0);
+document.querySelectorAll(".view").forEach(function(v){v.classList.remove("active");});
+if(target)target.classList.add("active");
+syncAcademicsSubnav(view);
+if(view==="overview")renderOverview();
+if(view==="routine")renderRoutine();
+document.dispatchEvent(new CustomEvent("planner:view",{detail:view}));
+return true;
+}
 function initNav(){
 var btns=document.querySelectorAll("[data-view]");
 btns.forEach(function(btn){
 btn.addEventListener("click",function(){
-btns.forEach(function(b){b.classList.remove("active");b.removeAttribute("aria-current");});
-btn.classList.add("active");
-btn.setAttribute("aria-current","page");
-window.scrollTo?.(0,0);
-document.querySelectorAll(".view").forEach(function(v){v.classList.remove("active");});
-var target=document.getElementById("view-"+btn.getAttribute("data-view"));
-if(target)target.classList.add("active");
-if(btn.getAttribute("data-view")==="overview")renderOverview();
-if(btn.getAttribute("data-view")==="routine")renderRoutine();
-document.dispatchEvent(new CustomEvent("planner:view",{detail:btn.getAttribute("data-view")}));
+openView(btn.getAttribute("data-view"));
 });
 });
+syncAcademicsSubnav(activeViewId());
 }
 
 /* ── Routine ── */
@@ -1156,49 +1182,12 @@ container.appendChild(el("div",{textContent:c+": "+d.earned.toFixed(2)+" / "+d.t
 });
 }
 
-/* ── Handbooks ── */
-function getActiveHandbookChapterCount(){
-return Object.values(handbookCatalog[activeSemester]||{}).reduce(function(total, course){
-return total+course.chapters.filter(function(section){return /^Ch \d+:/.test(section.label);}).length;
-},0);
-}
-
 /* ── Overview ── */
 function renderOverview(){
 document.dispatchEvent(new CustomEvent("planner:assistant-data",{detail:{snapshot:plannerSnapshot,apply:applyAssistantEdits}}));
-var countsContainer=document.getElementById("ov-counts");
-if(!countsContainer)return;
-countsContainer.textContent="";
-
-var countData=[
-{num:routine.length,lbl:"Routine Entries"},
-{num:events.length,lbl:"Assessments"},
-{num:marks.length,lbl:"Marks Recorded"},
-{num:getActiveHandbookChapterCount(),lbl:"Handbook Chapters"}
-];
-countData.forEach(function(cd){
-var box=el("div",{className:"count-box"});
-box.appendChild(el("div",{className:"num",textContent:String(cd.num)}));
-box.appendChild(el("div",{className:"lbl",textContent:cd.lbl}));
-countsContainer.appendChild(box);
-});
-
-// Today's classes
-var todayUl=document.getElementById("ov-today");
-if(!todayUl)return;
-todayUl.textContent="";
+if(!document.getElementById("ov-counts"))return;
 var snapshot=plannerSnapshot();
-var todayClasses=tools.occurrenceList(routine,activeSemester,todayStr());
-if(todayClasses.length===0){
-todayUl.appendChild(el("li",{textContent:"No classes today."}));
-}else{
-todayClasses.forEach(function(r){
-todayUl.appendChild(el("li",{textContent:r.course+" "+r.start+"–"+r.end+(r.place?" @ "+r.place:"")}));
-});
-}
-
 tools.renderToday(snapshot);
-tools.renderPlans(snapshot);
 tools.renderGrades(snapshot);
 if(renderedGradeSemester!==activeSemester){
 tools.fillGradeInputs(snapshot);
@@ -1255,6 +1244,15 @@ sessional:window.Sessional?window.Sessional.getBackup():undefined,
 cgpa:window.CGPA?window.CGPA.getBackup():undefined,
 study:window.Study?window.Study.getBackup():undefined,
 learn:window.LearnStore?window.LearnStore.getBackup():undefined,
+examPrep:window.ExamPrep?window.ExamPrep.getBackup():undefined,
+notebooks:window.Notebooks?window.Notebooks.getBackup():undefined,
+projects:window.PlannerProjects?window.PlannerProjects.getBackup():undefined,
+careerResearch:window.CareerResearch?window.CareerResearch.getBackup():undefined,
+revisionCards:window.RevisionCards?window.RevisionCards.getBackup():undefined,
+ctArchive:window.CtArchive?window.CtArchive.getBackup():undefined,
+"planner:circuit-lab":window.CircuitLab?window.CircuitLab.getBackup():undefined,
+"planner:numlab":window.ProgrammingLabs?.numeric.getBackup(),
+"planner:cpp-lab":window.ProgrammingLabs?.cpp.getBackup(),
 semesters:semesters,
 tuitions:(window.TUITIONS&&window.TUITIONS.getAll)?window.TUITIONS.getAll():load("bsd_tuitions_v1")
 };
@@ -1327,6 +1325,9 @@ if(!validateEvents(data.events,"import"))return;
 if(!validateMarks(data.marks,"import"))return;
 }
 
+if(data["planner:circuit-lab"]!==undefined&&window.CircuitLab){window.CircuitLab.validateBackup(data["planner:circuit-lab"]);}
+if(data["planner:numlab"]!==undefined&&window.ProgrammingLabs){window.ProgrammingLabs.numeric.validateBackup(data["planner:numlab"]);}
+if(data["planner:cpp-lab"]!==undefined&&window.ProgrammingLabs){window.ProgrammingLabs.cpp.validateBackup(data["planner:cpp-lab"]);}
 if(!confirm("This will replace all current data. Continue?"))return;
 
 if(data.semesters){
@@ -1376,7 +1377,18 @@ renderedGradeSemester=undefined;
 if(data.sessional!==undefined&&window.Sessional){window.Sessional.restoreBackup(data.sessional);}
 if(data.cgpa!==undefined&&window.CGPA){window.CGPA.restoreBackup(data.cgpa);window.CGPA.render();}
 if(data.study!==undefined&&window.Study){window.Study.restoreBackup(data.study);window.Study.render();}
+// Study tutor: lessons, knowledge map, flashcards (FSRS), tutor settings and prompts.
+// Provider API keys are never in a backup: they live outside planner data (learn-keys.bin / IndexedDB).
 if(data.learn!==undefined&&window.LearnStore){window.LearnStore.restoreBackup(data.learn);}
+if(data.examPrep!==undefined&&window.ExamPrep){window.ExamPrep.restoreBackup(data.examPrep);}
+if(data.notebooks!==undefined&&window.Notebooks){window.Notebooks.restoreBackup(data.notebooks);}
+if(data.projects!==undefined&&window.PlannerProjects){window.PlannerProjects.restoreBackup(data.projects);}
+if(data.careerResearch!==undefined&&window.CareerResearch){window.CareerResearch.restoreBackup(data.careerResearch);}
+if(data.revisionCards!==undefined&&window.RevisionCards){window.RevisionCards.restoreBackup(data.revisionCards);}
+if(data.ctArchive!==undefined&&window.CtArchive){window.CtArchive.restoreBackup(data.ctArchive);}
+if(data["planner:circuit-lab"]!==undefined&&window.CircuitLab){window.CircuitLab.restoreBackup(data["planner:circuit-lab"],true);}
+if(data["planner:numlab"]!==undefined&&window.ProgrammingLabs){window.ProgrammingLabs.numeric.restoreBackup(data["planner:numlab"],true);}
+if(data["planner:cpp-lab"]!==undefined&&window.ProgrammingLabs){window.ProgrammingLabs.cpp.restoreBackup(data["planner:cpp-lab"],true);}
 if(Array.isArray(data.tuitions)){
 if(window.TUITIONS&&window.TUITIONS.setAll){window.TUITIONS.setAll(data.tuitions);}
 else{save("bsd_tuitions_v1",data.tuitions);}
@@ -1391,6 +1403,8 @@ renderEvents(true);
 renderMarks(true);
 updateMarkTotals();
 renderOverview();
+// Once everything is restored, so every view (Study, lessons, knowledge map) redraws from it.
+document.dispatchEvent(new Event("planner:backup-restored",{bubbles:true}));
 setStatus("Data imported successfully.");
 }catch(err){
 setStatus("Import error: "+err.message);
@@ -1459,6 +1473,13 @@ importFile.value="";
 
 /* ── Init ── */
 function init(){
+// Retire the cached feed from the planner store and any stale browser mirror.
+["bsd_section_v1","bsd_announcements_v1","bsd_member_v1"].forEach(function(key){
+BSDStore.removeItem(key);
+try{localStorage.removeItem(key);}catch(e){}
+});
+try{sessionStorage.removeItem("ann_cr_code");}catch(e){}
+
 // Load active semester from storage
 try{
 var saved=BSDStore.getItem("bsd_active_sem_v1");
@@ -1503,39 +1524,17 @@ importBatch:importRoutineEntriesBatch,
 setStatus:setStatus
 };
 
-// Lets section-feed.js copy a CR post into the active term's assessments.
+// Lets calendar-sync.js import events into the active term.
 window.BSD_EVENTS={add:addEvent};
-
-// Section routine (section-feed.js): replaces the classes an earlier section routine added
-// to `term` (marked fromSection) and keeps the student's own classes. Returns the count added.
-function applySectionRoutine(term,items){
-if(!SEMESTERS[term]||!Array.isArray(items))return 0;
-var key=semKeys(term).routine;
-var list=term===activeSemester?routine:load(key);
-var old=list.filter(function(r){return r.fromSection&&!r.date;});
-tools.discardOccurrences(term,old.map(function(r){return r.id;}));
-list=list.filter(function(r){return !(r.fromSection&&!r.date);});
-var seen={};
-list.filter(function(r){return !r.date;}).forEach(function(r){seen[r.course+"|"+r.day+"|"+r.start+"|"+r.end]=true;});
-var added=0;
-items.forEach(function(item){
-var sM=parseTimeToMin(item.start),eM=parseTimeToMin(item.end),d=parseInt(item.day,10);
-if(!item.course||isNaN(d)||d<0||d>6||sM<0||eM<0||sM>=eM)return;
-var k=item.course+"|"+d+"|"+item.start+"|"+item.end;
-if(seen[k])return;
-seen[k]=true;
-list.push({id:uid(),course:String(item.course),day:d,start:item.start,end:item.end,place:String(item.place||""),fromSection:true});
-added++;
-});
-save(key,list);
-if(term===activeSemester){routine=list;renderRoutine();renderOverview();}
-return added;
-}
-window.BSD_ROUTINE={applySection:applySectionRoutine};
 
 /* ── Test Seams (expose for testing) ── */
 // Read-only catalog for other scripts (cgpa.js).
 window.BUET_CATALOG={SEMESTERS:SEMESTERS,SEM_ORDER:SEM_ORDER,active:function(){return activeSemester;}};
+window.PlannerNav=Object.freeze({
+open:openView,
+parentOf:function(view){return navViewFor(view);},
+active:activeViewId
+});
 window.__BSD_TEST__={
 exportData:exportData,
 importData:importData,

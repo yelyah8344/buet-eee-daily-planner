@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="scripts/planner-appearance.js"></script>
 <title>BUET EEE Workspace</title>
+<link rel="icon" href="assets/buet-logo.png">
 <style>
 /* ── Reset & Base ─────────────────────────────────────────── */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -215,8 +216,8 @@ main{max-width:1180px;margin:0 auto;padding:20px 24px 40px}
 }
 
 /* ── Forms ─────────────────────────────────────────────────── */
-form label{display:block;margin-bottom:12px}
-form label span{
+form label, :is(.form-row, .view) label:has(> span:first-child){display:block;margin-bottom:12px}
+form label span, :is(.form-row, .view) label:has(> span:first-child) span{
   display:block;
   font-size:.78rem;
   font-weight:600;
@@ -226,7 +227,7 @@ form label span{
   letter-spacing:.03em;
 }
 .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
-form input,form select{
+form input, :is(.form-row, .view) label > span:first-child ~ input:not([type=checkbox]):not([type=radio]),form select, :is(.form-row, .view) label > span:first-child ~ select{
   width:100%;
   min-height:37px;
   padding:7px 11px;
@@ -238,13 +239,13 @@ form input,form select{
   transition:border-color .2s,box-shadow .2s;
   font-family:inherit;
 }
-form input::placeholder{color:#94a3b8}
-form input:focus,form select:focus{
+form input::placeholder, :is(.form-row, .view) label > span:first-child ~ input:not([type=checkbox]):not([type=radio])::placeholder{color:#94a3b8}
+form input:focus, :is(.form-row, .view) label > span:first-child ~ input:not([type=checkbox]):not([type=radio]):focus,form select:focus, :is(.form-row, .view) label > span:first-child ~ select:focus{
   outline:none;
   border-color:#dc2626;
   box-shadow:0 0 0 3px rgba(220,38,38,.12);
 }
-form button[type=submit]{
+form button[type=submit], :is(.form-row, .view) label > span:first-child ~ button[type=submit]{
   margin-top:10px;
   padding:9px 20px;
   background:linear-gradient(135deg,#7f1d1d,#a61c1f);
@@ -256,9 +257,9 @@ form button[type=submit]{
   font-weight:600;
   transition:opacity .2s,transform .1s;
 }
-form button[type=submit]:hover{opacity:.92}
-form button[type=submit]:active{transform:scale(.98)}
-form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:2px}
+form button[type=submit]:hover, :is(.form-row, .view) label > span:first-child ~ button[type=submit]:hover{opacity:.92}
+form button[type=submit]:active, :is(.form-row, .view) label > span:first-child ~ button[type=submit]:active{transform:scale(.98)}
+form button[type=submit]:focus-visible, :is(.form-row, .view) label > span:first-child ~ button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:2px}
 
 /* ── List Items ────────────────────────────────────────────── */
 .list-item{
@@ -822,13 +823,14 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
 </header>
 
 <nav>
-  <button data-view="overview" class="active" aria-current="page">Today</button>
-  <button data-view="routine">Routine</button>
+  <button data-view="overview" class="active" aria-current="page">Dashboard</button>
   <button data-view="assessments">Assessments</button>
   <button data-view="results">Results</button>
   <button data-view="tuitions">Tuitions</button>
-  <button data-view="practice">Term Final Practice</button>
-  <button data-view="study">Study</button>
+  <button data-view="academics">Academics</button>
+  <button data-view="engineering">Engineering Tools</button>
+  <button data-view="laboratory">Laboratory</button>
+  <button data-view="programming">Programming</button>
   <button data-view="assistant">Assistant</button>
   <button data-view="settings">Settings</button>
 </nav>
@@ -838,19 +840,54 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
 <!-- ═══════ OVERVIEW ═══════ -->
 <div id="view-overview" class="view active">
   <section class="card today-summary" aria-labelledby="today-next">
-    <div><p id="today-date"></p><h2 id="today-next">No upcoming classes</h2></div>
+    <div>
+      <p><span id="dashboard-semester"></span> · <span id="today-date"></span></p>
+      <h2 id="today-next">No upcoming classes</h2>
+    </div>
   </section>
-  <div class="counts-row" id="ov-counts"></div>
-  <div class="overview-grid">
-    <div class="card"><h3>Today's Classes</h3><ul id="ov-today"></ul></div>
-    <div class="card"><h3>Due Soon</h3><ul id="ov-upcoming"></ul></div>
+  <div class="counts-row" id="ov-counts" aria-label="Semester overview"></div>
+  <section class="card dashboard-shortcuts" aria-labelledby="dashboard-tools">
+    <h3 id="dashboard-tools">Quick access</h3>
+    <div class="planner-actions">
+      <button class="planner-button" type="button" data-dashboard-go="routine">Class routine</button>
+      <button class="planner-button" type="button" data-dashboard-go="academics">Academics</button>
+      <button class="planner-button" type="button" data-dashboard-go="practice">Term Final Practice</button>
+      <button class="planner-button" type="button" data-dashboard-go="engineering">Engineering Tools</button>
+      <button class="planner-button" type="button" data-dashboard-go="laboratory">Laboratory</button>
+      <button class="planner-button" type="button" data-dashboard-go="notebooks">Notebooks</button>
+      <button class="planner-button" type="button" data-dashboard-go="assistant">Assistant</button>
+      <button class="planner-button" type="button" data-command-palette="open">Quick jump (Ctrl+K)</button>
+    </div>
+  </section>
+  <div class="overview-grid dashboard-grid">
+    <section class="card" aria-labelledby="dashboard-agenda">
+      <div class="dashboard-card-head"><h3 id="dashboard-agenda">Today's classes</h3></div>
+      <ul id="ov-today"></ul>
+    </section>
+    <section class="card" aria-labelledby="dashboard-exams">
+      <div class="dashboard-card-head"><h3 id="dashboard-exams">Upcoming exams and tests</h3></div>
+      <ul id="ov-upcoming"></ul>
+    </section>
+    <section class="card" aria-labelledby="dashboard-work-heading">
+      <div class="dashboard-card-head"><h3 id="dashboard-work-heading">Pending assignments and lab reports</h3><button class="planner-button" type="button" data-dashboard-go="assessments">Assessments</button></div>
+      <ul id="dashboard-work"></ul>
+    </section>
+    <section class="card" aria-labelledby="dashboard-progress">
+      <div class="dashboard-card-head"><h3 id="dashboard-progress">Course progress</h3><button class="planner-button" type="button" data-dashboard-go="results">Results</button></div>
+      <ul id="dashboard-courses"></ul>
+    </section>
+    <section class="card" aria-labelledby="dashboard-recent">
+      <div class="dashboard-card-head"><h3 id="dashboard-recent">Recent files and lessons</h3></div>
+      <h4>PDFs opened this session</h4>
+      <ul id="dashboard-files"></ul>
+      <p id="dashboard-file-status" class="cgpa-hint" role="status"></p>
+      <h4>Course-linked Study lessons</h4>
+      <ul id="dashboard-lessons"></ul>
+      <h4>Recent notebook pages</h4>
+      <ul id="dashboard-notebooks"></ul>
+    </section>
     <div class="card"><h3>Marks Recorded</h3><ul id="ov-ct-rollup"></ul></div>
     <div class="card"><h3>Tuitions</h3><ul id="ov-tuitions"></ul></div>
-    <div class="card" id="ov-section-card" hidden>
-      <h3>From your CR</h3>
-      <ul id="ov-section" class="section-posts"></ul>
-      <button type="button" id="ov-section-seen" class="planner-button">Mark all seen</button>
-    </div>
   </div>
   <details class="card planner-panel">
     <summary>Windows reminders</summary>
@@ -906,7 +943,6 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
     <div class="scan-actions">
       <button type="button" id="scan-apply-btn" class="btn-primary">Add Selected to Routine</button>
       <label class="scan-toggle"><input type="checkbox" id="scan-replace-chk"> Replace regular timetable</label>
-      <button type="button" id="scan-share-btn" class="planner-button" hidden title="For CRs: send every class, all lab subgroups, to everyone in your section">Share with my section (CR)</button>
       <button type="button" id="scan-dismiss-btn" class="btn-secondary">Dismiss</button>
     </div>
   </div>
@@ -969,45 +1005,25 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
 <!-- ═══════ ASSESSMENTS ═══════ -->
 <div id="view-assessments" class="view">
   <h2 class="view-title">Assessments</h2>
-  <div class="workspace-grid">
-    <details class="card planner-panel" id="study-panel">
-      <summary>Study plans</summary>
-      <form id="study-form">
-        <label><span>Test or exam</span><select id="study-test" required></select></label>
-        <fieldset><legend>Handbook chapters</legend>
-          <div id="study-chapters" class="chapter-checks"></div>
-          <p id="study-no-chapters">Choose a test for a course with a chapter list.</p>
-        </fieldset>
-        <div class="form-row">
-          <label><span>Study days (up to 14)</span><input type="number" id="study-days" value="3" min="1" max="14" required></label>
-          <label><span>Minutes per session</span><input type="number" id="study-minutes" value="25" min="10" max="120" required></label>
-        </div>
-        <button type="submit" id="study-save" disabled>Save study plan</button>
-        <output id="study-feedback" aria-live="polite"></output>
-      </form>
-      <div id="study-plans"></div>
-    </details>
-    <details class="card planner-panel" id="grade-panel">
-      <summary>Marks breakdown</summary>
-      <label class="handbook-field"><span>Course</span><select id="grade-course"></select></label>
-      <ul id="grade-summary" class="planner-list"></ul>
-      <form id="grade-settings">
-        <div class="form-row">
-          <label><span>Class tests counted</span><select id="grade-best">
-            <option value="0">All class tests</option><option value="3">Best 3</option><option value="2">Best 2</option><option value="1">Best 1</option>
-          </select></label>
-          <label><span>CT component points (optional)</span><input type="number" id="grade-points" min="0" max="1000" step="0.01"></label>
-        </div>
-        <button type="submit">Save grading rule</button>
-        <p class="scan-hint">The adjusted total uses recorded marks. Set the class-test rule from your course outline.</p>
-      </form>
-      <div id="ct-target" class="ct-target" hidden>
-        <label class="handbook-field"><span>CT target</span><select id="ct-target-level"></select></label>
-        <p id="ct-target-result" class="ct-target-result" aria-live="polite"></p>
-        <p class="scan-hint">Uses only your CT marks and the counting rule above. Term final marks are never published, so this is a pace check, not a grade.</p>
+  <details class="card planner-panel" id="grade-panel">
+    <summary>Marks breakdown</summary>
+    <label class="handbook-field"><span>Course</span><select id="grade-course"></select></label>
+    <ul id="grade-summary" class="planner-list"></ul>
+    <form id="grade-settings">
+      <div class="form-row">
+        <label><span>Class tests counted</span><select id="grade-best">
+          <option value="0">All class tests</option><option value="3">Best 3</option><option value="2">Best 2</option><option value="1">Best 1</option>
+        </select></label>
       </div>
-    </details>
-  </div>
+      <button type="submit">Save grading rule</button>
+      <p class="scan-hint">The adjusted total uses recorded marks. Set the class-test rule from your course outline.</p>
+    </form>
+    <div id="ct-target" class="ct-target" hidden>
+      <label class="handbook-field"><span>CT target</span><select id="ct-target-level"></select></label>
+      <p id="ct-target-result" class="ct-target-result" aria-live="polite"></p>
+      <p class="scan-hint">Uses only your CT marks and the counting rule above. Term final marks are never published, so this is a pace check, not a grade.</p>
+    </div>
+  </details>
   <div id="course-tracker-grid" class="course-tracker-grid"></div>
   <details class="card manual-assess-details" id="manual-assessments-wrap">
     <summary>Other Exams &amp; Manual Entries <span class="scan-hint">(term final dates, custom events, or marks a teacher shares)</span></summary>
@@ -1068,15 +1084,12 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
     </div>
     <div class="card">
       <h3>Import a grade sheet</h3>
-      <p class="cgpa-hint">Copy the course table from your result page and paste it, or pick a screenshot of it. Grades come out only after the term ends; term final marks are never shown.</p>
-      <form id="cgpa-import-form">
-        <label><span>Term</span><select id="cgpa-import-term"><option value="">Detect from course numbers</option></select></label>
-        <label><span>Pasted text</span><textarea id="cgpa-import-text" rows="4" placeholder="e.g. EEE 101  Electrical Circuits I  3.00  A+  4.00"></textarea></label>
-        <div class="form-row">
-          <button type="button" id="cgpa-import-paste">Import text</button>
-          <label class="planner-button cgpa-file">Screenshot&hellip;<input type="file" id="cgpa-import-image" accept="image/png,image/jpeg,image/bmp" hidden></label>
-        </div>
-      </form>
+      <div id="cgpa-import-form" class="scan-dropzone cgpa-dropzone" tabindex="0" role="button" aria-label="Paste, drop or choose your grade sheet">
+        <div class="scan-dropzone-label">Paste (Ctrl+V) or drop your grade sheet here</div>
+        <div class="scan-hint">Copied course table text or a screenshot, or click to pick an image. Grades and the term are picked up on their own.</div>
+        <input type="file" id="cgpa-import-image" accept="image/*" hidden>
+      </div>
+      <p class="cgpa-hint">Grades come out only after the term ends; term final marks are never shown.</p>
       <p id="cgpa-import-status" class="cgpa-hint" aria-live="polite"></p>
     </div>
   </div>
@@ -1105,16 +1118,1383 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
   </div>
 </div>
 
-<section id="view-practice" class="view" aria-labelledby="practice-heading">
-  <h2 id="practice-heading">Term Final Practice</h2>
-  <div class="card tf-controls">
-    <label class="handbook-field"><span>Term</span><select id="tf-term"></select></label>
-    <label class="handbook-field"><span>Course</span><select id="tf-course"></select></label>
-    <label class="handbook-field"><span>Chapter</span><select id="tf-chapter"></select></label>
-    <label class="handbook-field"><span>Lesson</span><select id="tf-lesson"></select></label>
+<div id="academics-subnav" class="planner-actions academics-links" aria-label="Academic tools" hidden>
+  <button type="button" class="planner-button" data-academics-link="study">Course materials</button>
+  <button type="button" class="planner-button" data-academics-link="practice">Term Final Practice</button>
+  <button type="button" class="planner-button" data-academics-link="notebooks">Notebooks</button>
+</div>
+<section id="view-academics" class="view" aria-labelledby="academics-heading">
+  <h2 id="academics-heading" class="view-title">Academics</h2>
+  <div class="academics-grid">
+    <section class="card course-drive" id="course-drive" aria-labelledby="course-drive-heading" hidden>
+      <h3 id="course-drive-heading">Course folders on Google Drive</h3>
+      <ul id="course-drive-folders"></ul>
+      <p id="course-drive-status" role="status"></p>
+    </section>
+    <section class="card course-books" id="course-books" aria-labelledby="course-books-heading" tabindex="-1" hidden>
+      <h3 id="course-books-heading">Books</h3>
+      <div class="form-row">
+        <label><span>Term</span><select id="books-term"></select></label>
+      </div>
+      <div id="books-chapters" class="books-folders"></div>
+      <p id="books-status" class="cgpa-hint" role="status"></p>
+    </section>
+    <section class="card" aria-labelledby="academics-stats-heading">
+      <h3 id="academics-stats-heading">Past question analytics</h3>
+      <div class="form-row academics-stats-filters">
+        <label><span>Term</span><select id="academics-term"></select></label>
+        <label><span>Course</span><select id="academics-course"></select></label>
+      </div>
+      <p id="academics-stats-status" class="cgpa-hint" role="status"></p>
+      <div id="academics-stats"></div>
+    </section>
   </div>
-  <p id="tf-status" class="status" role="status" aria-live="polite"></p>
-  <ol id="tf-questions" class="tf-list"></ol>
+</section>
+
+<section id="view-engineering" class="view" aria-labelledby="engineering-heading">
+  <h2 id="engineering-heading" class="view-title">Engineering Tools</h2>
+  <div class="card engineering-workbench">
+    <label><span id="engineering-tool-label">Tool</span><select id="engineering-tool" aria-labelledby="engineering-tool-label">
+      <optgroup label="Circuits">
+        <option value="circuitlab">Circuit Lab (schematic simulator)</option>
+      </optgroup>
+      <optgroup label="Signals, Systems &amp; DSP">
+        <option value="dsp">DSP visualizer</option>
+        <option value="convolution">Discrete convolution (linear / circular)</option>
+        <option value="sampling">Sampling and aliasing demo</option>
+        <option value="fir">FIR windowed-sinc filter design</option>
+      </optgroup>
+      <optgroup label="Control Systems">
+        <option value="control">Control system analyzer</option>
+        <option value="tf">Transfer function analyzer</option>
+        <option value="statespace">State-space analyzer</option>
+      </optgroup>
+      <optgroup label="Digital Logic">
+        <option value="logic">Digital logic simulator</option>
+        <option value="numconv">Number system converter</option>
+        <option value="kmap">Boolean minimiser and K-map</option>
+        <option value="sequential">Sequential logic simulator</option>
+      </optgroup>
+      <optgroup label="Mathematics &amp; Numerical Methods">
+        <option value="math">Mathematical solver</option>
+        <option value="matrix">Matrix solver</option>
+        <option value="complex">Complex calculator</option>
+        <option value="ode">ODE solver (RK4)</option>
+        <option value="stats">Statistics and probability</option>
+      </optgroup>
+      <optgroup label="Power Systems &amp; Machines">
+        <option value="transformer">Transformer (OC/SC tests)</option>
+        <option value="dcmachine">DC machine (shunt / separate)</option>
+        <option value="induction">Induction motor (Thevenin)</option>
+        <option value="syncmachine">Synchronous machine (round rotor)</option>
+        <option value="perunit">Per-unit conversion</option>
+        <option value="threephase">Three-phase Wye/Delta loads</option>
+        <option value="pfcorrection">Power factor correction</option>
+        <option value="txline">Transmission line (ABCD)</option>
+        <option value="fault">Fault analysis (sequence networks)</option>
+        <option value="loadflow">Load flow (Newton-Raphson)</option>
+      </optgroup>
+      <optgroup label="Communication &amp; Information Theory">
+        <option value="modulation">Modulation (AM, FM, BPSK, QPSK, 16-QAM)</option>
+        <option value="ber">BER (theory vs seeded simulation)</option>
+        <option value="infotheory">Information theory (entropy, capacity, Huffman)</option>
+      </optgroup>
+      <optgroup label="Electromagnetics &amp; Antennas">
+        <option value="smith">Smith chart and impedance matching</option>
+        <option value="fieldmap">Point charge / line current field map</option>
+        <option value="antenna">Antenna pattern (dipole, linear array)</option>
+      </optgroup>
+      <optgroup label="Semiconductor Devices">
+        <option value="pnjunction">PN junction (Vbi, depletion, I-V)</option>
+        <option value="semiconductor">Semiconductor carriers and Fermi level (300 K)</option>
+      </optgroup>
+      <optgroup label="EEE Utilities &amp; Reference">
+        <option value="unitconv">Unit converter (EEE and SI)</option>
+        <option value="constants">Scientific constants (CODATA 2022)</option>
+        <option value="resistor">Resistor colour code (4, 5, 6 band)</option>
+        <option value="eseries">E12 / E24 / E96 value and divider finder</option>
+        <option value="formulas">EEE formula library</option>
+      </optgroup>
+    </select></label>
+
+    <section data-engineering-panel="circuitlab" data-manual aria-label="Circuit Lab" hidden></section>
+
+    <form data-engineering-panel="math" hidden>
+      <p class="cgpa-hint">Use explicit multiplication, parentheses, and <code>^</code> for powers. Trigonometric functions use radians. Derivatives, integrals and roots are numerical. Root search needs a continuous function with opposite signs at the bounds.</p>
+      <label><span>Expression in x</span><input type="text" name="expression" value="sin(x) + x^2" maxlength="200" required spellcheck="false"></label>
+      <div class="form-row">
+        <label><span id="engineering-math-mode-label">Calculation</span><select id="engineering-math-mode" aria-labelledby="engineering-math-mode-label">
+          <option value="value">Evaluate</option><option value="derivative">Differentiate at x</option>
+          <option value="integral">Definite integral</option><option value="root">Find a root</option>
+        </select></label>
+        <label><span id="engineering-math-start-label">x</span><input name="from" value="0" maxlength="30" required></label>
+        <label id="engineering-math-end-wrap" hidden><span>Upper bound</span><input id="engineering-math-end" name="to" value="2" maxlength="30" required disabled></label>
+      </div>
+      <button type="submit">Calculate</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="dsp" hidden>
+      <p class="cgpa-hint">Paste 2–1024 real samples separated by spaces, commas or newlines. View the waveform and the one-sided DFT amplitude spectrum.</p>
+      <label><span>Samples</span><textarea class="engineering-code" name="samples" rows="3" maxlength="24000" required spellcheck="false">0, 0.707107, 1, 0.707107, 0, -0.707107, -1, -0.707107</textarea></label>
+      <div class="form-row">
+        <label><span>Sample rate (Hz)</span><input name="rate" value="8" maxlength="30" required></label>
+        <label><span id="engineering-dsp-window-label">Window</span><select name="window" aria-labelledby="engineering-dsp-window-label"><option value="rectangular">Rectangular</option><option value="hann">Hann</option></select></label>
+      </div>
+      <button type="submit">Plot signal</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="control" hidden>
+      <p class="cgpa-hint">Analyze the standard second-order model Kωₙ² / (s² + 2ζωₙs + ωₙ²). See its poles, unit step response and frequency response magnitude.</p>
+      <div class="form-row">
+        <label><span>Gain K</span><input name="gain" data-slider="-10 10 0.1" value="1" maxlength="30" required></label>
+        <label><span>Natural frequency ωₙ (rad/s)</span><input name="frequency" value="5" maxlength="30" required></label>
+        <label><span>Damping ratio ζ</span><input name="damping" value="0.35" maxlength="30" required></label>
+      </div>
+      <button type="submit">Analyze system</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="tf" hidden>
+      <p class="cgpa-hint">Analyze a continuous-time SISO transfer function G(s) = N(s) / D(s) up to degree 8 (proper: deg(N) &lt;= deg(D)). Enter coefficients in descending powers of s separated by spaces or commas. Frequency is in rad/s, time in s, magnitude in dB, and phase in deg. Unity-feedback PID uses C(s) = Kp + Ki/s + Kd*s (nonzero Kd requires deg(N) &lt; deg(D)).</p>
+      <div class="form-row">
+        <label><span>Numerator N(s) coefficients (descending powers of s)</span><input type="text" name="num" value="10" maxlength="300" required spellcheck="false"></label>
+        <label><span>Denominator D(s) coefficients (descending powers of s)</span><input type="text" name="den" value="1, 6, 11, 6" maxlength="300" required spellcheck="false"></label>
+      </div>
+      <div class="form-row">
+        <label><span>Proportional gain Kp</span><input type="text" name="kp" data-slider="0 20 0.1" value="1.5" maxlength="30" required></label>
+        <label><span>Integral gain Ki (1/s)</span><input type="text" name="ki" value="1" maxlength="30" required></label>
+        <label><span>Derivative gain Kd (s)</span><input type="text" name="kd" value="0.2" maxlength="30" required></label>
+      </div>
+      <button type="submit">Analyze transfer function</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="statespace" hidden>
+      <p class="cgpa-hint">Analyze a continuous-time linear state-space system x'(t) = A x(t) + B u(t), y(t) = C x(t) + D u(t) for 1 to 8 states (up to 4 inputs and 4 outputs). Enter matrices one row per line (or semicolon separated) with spaces or commas. Eigenvalues have units 1/s; controllability and observability ranks use scaled tolerance.</p>
+      <div class="form-row">
+        <label><span>State matrix A (n x n)</span><textarea class="engineering-code" name="matrixA" rows="3" maxlength="4000" required spellcheck="false">0 1
+-2 -3</textarea></label>
+        <label><span>Input matrix B (n x m)</span><textarea class="engineering-code" name="matrixB" rows="3" maxlength="4000" required spellcheck="false">0
+1</textarea></label>
+      </div>
+      <div class="form-row">
+        <label><span>Output matrix C (p x n)</span><textarea class="engineering-code" name="matrixC" rows="3" maxlength="4000" required spellcheck="false">1 0</textarea></label>
+        <label><span>Feedthrough matrix D (p x m)</span><textarea class="engineering-code" name="matrixD" rows="3" maxlength="4000" required spellcheck="false">0</textarea></label>
+      </div>
+      <button type="submit">Analyze state space</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="logic" hidden>
+      <p class="cgpa-hint">Build a combinational circuit with up to 8 inputs. Use NOT, BUF, AND, OR, XOR, NAND, NOR or XNOR. Constants 0 and 1 can feed a gate.</p>
+      <div class="form-row">
+        <label><span>Input names</span><input name="inputs" value="A, B" maxlength="180" required spellcheck="false"></label>
+        <label><span>Output names</span><input name="outputs" value="SUM, CARRY" maxlength="180" required spellcheck="false"></label>
+      </div>
+      <label><span>Gate definitions</span><textarea class="engineering-code" name="gates" rows="3" maxlength="6000" spellcheck="false">SUM = XOR(A, B)
+CARRY = AND(A, B)</textarea></label>
+      <button type="submit">Generate truth table</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="numconv" hidden>
+      <p class="cgpa-hint">Convert integers across binary (base 2), octal (base 8), decimal (base 10), hexadecimal (base 16), signed two's complement of width W (2 to 32 bits, range -2^(W-1) to 2^(W-1)-1), 8421 BCD, and reflected Gray code. BCD and Gray apply to nonnegative integers; inputs up to 64 bits are supported.</p>
+      <div class="form-row">
+        <label><span>Input value</span><input type="text" name="value" value="-13" maxlength="128" required spellcheck="false"></label>
+        <label><span id="engineering-numconv-format-label">Input format</span><select name="format" aria-labelledby="engineering-numconv-format-label">
+          <option value="10" selected>Decimal (base 10)</option>
+          <option value="2">Binary (base 2)</option>
+          <option value="8">Octal (base 8)</option>
+          <option value="16">Hexadecimal (base 16)</option>
+          <option value="twos">Two's complement (W-bit signed)</option>
+          <option value="bcd">8421 BCD (4 bits per digit)</option>
+          <option value="gray">Gray code (reflected binary)</option>
+        </select></label>
+        <label><span>Bit width W (2 to 32 bits)</span><input type="text" name="width" value="8" inputmode="numeric" maxlength="2" required></label>
+      </div>
+      <button type="submit">Convert number</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="kmap" hidden>
+      <p class="cgpa-hint">Exact Quine-McCluskey minimisation for 2 to 6 Boolean variables (MSB first, LSB last). Enter minterm indices and optional don't-care indices in 0 to 2^n - 1 (separated by spaces or commas). Minimises term count first, then literal count, for both SOP and POS; renders a Gray-coded Karnaugh map for 2 to 4 variables.</p>
+      <div class="form-row">
+        <label><span>Variables (2 to 6, MSB to LSB)</span><input type="text" name="variables" value="A, B, C, D" maxlength="100" required spellcheck="false"></label>
+        <label><span>Minterms (indices 0 to 2^n - 1)</span><input type="text" name="minterms" value="1, 3, 7, 11, 15" maxlength="1000" spellcheck="false"></label>
+        <label><span>Don't cares (optional indices)</span><input type="text" name="dontCares" value="0, 2, 5" maxlength="1000" spellcheck="false"></label>
+      </div>
+      <button type="submit">Minimise Boolean function</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="sequential" data-manual hidden>
+      <p class="cgpa-hint">Simulate synchronous positive-edge-triggered D, JK, and T flip-flops (1 to 4 state bits; total state plus external inputs up to 6, up to 64 clock cycles). Write equations using D_A, J_A/K_A, or T_A (plus optional combinational outputs) with ', ~, ! (NOT), &amp; or * (AND), + or | (OR), ^ (XOR), parentheses, constants 0/1, or gate calls AND(a, b), OR(a, b), NOT(a). Signals are logic levels (0 or 1) sampled before each rising clock edge.</p>
+      <div class="form-row">
+        <label><span>Flip-flop state variables (1 to 4, MSB to LSB)</span><input type="text" name="flipFlops" value="A, B" maxlength="100" required spellcheck="false"></label>
+        <label><span>External inputs (0 to 4, optional)</span><input type="text" name="inputs" value="X" maxlength="100" spellcheck="false"></label>
+        <label><span>Outputs (0 to 4, optional)</span><input type="text" name="outputs" value="Y" maxlength="100" spellcheck="false"></label>
+      </div>
+      <div class="form-row">
+        <label><span>Initial state Q(0) (0/1 bits)</span><input type="text" name="initial" value="0, 0" maxlength="40" required spellcheck="false"></label>
+        <label><span>Clocked input sequence (or cycle count if no inputs)</span><input type="text" name="sequence" value="1, 1, 1, 1, 0, 1" maxlength="1000" required spellcheck="false"></label>
+      </div>
+      <label><span>Next-input and output equations</span><textarea class="engineering-code" name="equations" rows="3" maxlength="6000" required spellcheck="false">J_A = B &amp; X
+K_A = B &amp; X
+J_B = X
+K_B = X
+Y = A &amp; B &amp; X</textarea></label>
+      <button type="submit">Simulate sequential circuit</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="matrix" hidden>
+      <p class="cgpa-hint">Enter real matrices up to 12 x 12, one row per line with spaces or commas. Eigenvalues use QR iteration (exact quadratic for 2 x 2) and report real values or complex conjugate pairs.</p>
+      <label><span id="engineering-matrix-op-label">Operation</span><select id="engineering-matrix-op" name="operation" aria-labelledby="engineering-matrix-op-label">
+        <option value="add">Add (A + B)</option>
+        <option value="multiply">Multiply (A * B)</option>
+        <option value="determinant">Determinant det(A)</option>
+        <option value="inverse">Inverse A^-1</option>
+        <option value="rank">Rank(A)</option>
+        <option value="eigenvalues">Eigenvalues of A</option>
+        <option value="solve">Solve Ax = b</option>
+      </select></label>
+      <label><span>Matrix A</span><textarea class="engineering-code" name="matrixA" rows="3" maxlength="12000" required spellcheck="false">2 1
+1 3</textarea></label>
+      <label id="engineering-matrix-b-wrap"><span>Matrix B</span><textarea id="engineering-matrix-b" class="engineering-code" name="matrixB" rows="3" maxlength="12000" required spellcheck="false">1 0
+0 2</textarea></label>
+      <label id="engineering-matrix-vec-wrap" hidden><span>Right-hand vector b</span><textarea id="engineering-matrix-vec" class="engineering-code" name="vectorB" rows="3" maxlength="12000" required disabled spellcheck="false">5
+5</textarea></label>
+      <button type="submit">Calculate matrix</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="complex" hidden>
+      <p class="cgpa-hint">Enter numbers in rectangular (a + jb or a + bi) or polar (r &lt; theta) form. Polar inputs and outputs use the selected angle unit (Degrees or Radians). Power supports real or complex exponents.</p>
+      <div class="form-row">
+        <label><span id="engineering-complex-op-label">Operation</span><select id="engineering-complex-op" name="operation" aria-labelledby="engineering-complex-op-label">
+          <option value="add">Add (z1 + z2)</option>
+          <option value="subtract">Subtract (z1 - z2)</option>
+          <option value="multiply">Multiply (z1 * z2)</option>
+          <option value="divide">Divide (z1 / z2)</option>
+          <option value="power">Power (z1 ^ z2)</option>
+          <option value="convert">Convert form (z1)</option>
+        </select></label>
+        <label><span id="engineering-complex-unit-label">Angle unit</span><select name="angleUnit" aria-labelledby="engineering-complex-unit-label">
+          <option value="deg" selected>Degrees</option>
+          <option value="rad">Radians</option>
+        </select></label>
+      </div>
+      <div class="form-row">
+        <label><span>First number z1 (a + jb or r &lt; theta)</span><input type="text" name="z1" value="3 + 4j" maxlength="200" required spellcheck="false"></label>
+        <label id="engineering-complex-z2-wrap"><span>Second number z2 (or exponent)</span><input id="engineering-complex-z2" type="text" name="z2" value="1 - 2j" maxlength="200" required spellcheck="false"></label>
+      </div>
+      <button type="submit">Calculate complex</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="ode" hidden>
+      <p class="cgpa-hint">Integrates y' = f(x, y) or y'' = f(x, y, v) with v = y' using fixed-step 4th-order Runge-Kutta (RK4), h = (x1 - x0) / N. Uses explicit *, ^ for powers, radians for trig, and functions sin, cos, tan, exp, ln, log, sqrt, abs.</p>
+      <div class="form-row">
+        <label><span id="engineering-ode-order-label">ODE order</span><select id="engineering-ode-order" name="order" aria-labelledby="engineering-ode-order-label">
+          <option value="1">First order: y' = f(x, y)</option>
+          <option value="2">Second order: y'' = f(x, y, v)</option>
+        </select></label>
+        <label><span id="engineering-ode-expr-label">Right-hand side f(x, y)</span><input type="text" name="expression" value="-y + cos(x)" maxlength="200" required spellcheck="false"></label>
+      </div>
+      <div class="form-row">
+        <label><span>Initial x0</span><input type="text" name="x0" value="0" maxlength="30" required></label>
+        <label><span>Final x1</span><input type="text" name="x1" value="6.283185" maxlength="30" required></label>
+        <label><span>RK4 steps N (1 to 2000)</span><input type="text" name="steps" value="100" inputmode="numeric" maxlength="4" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Initial y(x0)</span><input type="text" name="y0" value="1" maxlength="30" required></label>
+        <label id="engineering-ode-dy0-wrap" hidden><span>Initial y'(x0)</span><input id="engineering-ode-dy0" type="text" name="dy0" value="0" maxlength="30" required disabled></label>
+      </div>
+      <button type="submit">Solve ODE</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="stats" hidden>
+      <p class="cgpa-hint">Compute sample and population summary statistics (up to 5000 numbers) or exact Normal, Binomial, and Poisson probabilities. Probabilities are dimensionless; sample standard deviation uses n - 1.</p>
+      <label><span id="engineering-stats-mode-label">Calculation</span><select id="engineering-stats-mode" name="mode" aria-labelledby="engineering-stats-mode-label">
+        <option value="summary">Summary statistics</option>
+        <option value="normal">Normal distribution N(mu, sigma^2)</option>
+        <option value="binomial">Binomial distribution B(n, p)</option>
+        <option value="poisson">Poisson distribution Pois(lambda)</option>
+      </select></label>
+      <div data-stats-mode="summary">
+        <label><span>Data values (space, comma, or newline separated)</span><textarea class="engineering-code" name="values" rows="3" maxlength="48000" required spellcheck="false">10, 12, 14, 15, 18, 21</textarea></label>
+      </div>
+      <div data-stats-mode="normal" hidden>
+        <div class="form-row">
+          <label><span>Mean mu</span><input type="text" name="mean" value="0" maxlength="30" required disabled></label>
+          <label><span>Standard deviation sigma (&gt; 0)</span><input type="text" name="stddev" value="1" maxlength="30" required disabled></label>
+        </div>
+        <div class="form-row">
+          <label><span>Value x</span><input type="text" name="x" value="1.96" maxlength="30" required disabled></label>
+          <label><span>Upper bound b (optional, for P(x &lt;= X &lt;= b))</span><input type="text" name="upper" value="" placeholder="Optional" maxlength="30" disabled></label>
+        </div>
+      </div>
+      <div data-stats-mode="binomial" hidden>
+        <div class="form-row">
+          <label><span>Trials n (0 to 10000)</span><input type="text" name="trials" value="10" inputmode="numeric" maxlength="5" required disabled></label>
+          <label><span>Success probability p (0 to 1)</span><input type="text" name="prob" value="0.5" maxlength="30" required disabled></label>
+          <label><span>Success count k (0 to n)</span><input type="text" name="k" value="5" inputmode="numeric" maxlength="5" required disabled></label>
+        </div>
+      </div>
+      <div data-stats-mode="poisson" hidden>
+        <div class="form-row">
+          <label><span>Rate lambda (&gt; 0, up to 10000)</span><input type="text" name="lambda" value="3" maxlength="30" required disabled></label>
+          <label><span>Event count k (0 to 10000)</span><input type="text" name="k" value="2" inputmode="numeric" maxlength="5" required disabled></label>
+        </div>
+      </div>
+      <button type="submit">Calculate statistics</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="transformer" hidden>
+      <p class="cgpa-hint">Single-phase (or per-phase) two-winding transformer equivalent circuit from Open-Circuit (OC) and Short-Circuit (SC) tests. Uses the cantilever equivalent circuit; neglects core-loss variation with load. Voltage regulation uses exact phasor drop across Req2 + jXeq2. Units: VA, V RMS, A RMS, W, Ohm (suffixes p, n, u, m, k, M, G).</p>
+      <div class="form-row">
+        <label><span>Rated apparent power S (VA)</span><input type="text" name="sRated" value="20k" maxlength="30" required></label>
+        <label><span>Primary rated voltage V1 (V)</span><input type="text" name="v1Rated" value="2400" maxlength="30" required></label>
+        <label><span>Secondary rated voltage V2 (V)</span><input type="text" name="v2Rated" value="240" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span id="engineering-xfmr-ocside-label">OC test side</span><select name="ocSide" aria-labelledby="engineering-xfmr-ocside-label">
+          <option value="secondary" selected>Secondary (V2 side)</option>
+          <option value="primary">Primary (V1 side)</option>
+        </select></label>
+        <label><span>OC voltage Voc (V)</span><input type="text" name="voc" value="240" maxlength="30" required></label>
+        <label><span>OC current Ioc (A)</span><input type="text" name="ioc" value="1.0" maxlength="30" required></label>
+        <label><span>OC power Poc (W)</span><input type="text" name="poc" value="120" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span id="engineering-xfmr-scside-label">SC test side</span><select name="scSide" aria-labelledby="engineering-xfmr-scside-label">
+          <option value="primary" selected>Primary (V1 side)</option>
+          <option value="secondary">Secondary (V2 side)</option>
+        </select></label>
+        <label><span>SC voltage Vsc (V)</span><input type="text" name="vsc" value="120" maxlength="30" required></label>
+        <label><span>SC current Isc (A)</span><input type="text" name="isc" value="8.3333" maxlength="30" required></label>
+        <label><span>SC power Psc (W)</span><input type="text" name="psc" value="250" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Load fraction (0 to 2, e.g. 1 = full load)</span><input type="text" name="loadFraction" value="1" maxlength="30" required></label>
+        <label><span>Load power factor (0 &lt; pf &lt;= 1)</span><input type="text" name="pf" value="0.8" maxlength="30" required></label>
+        <label><span id="engineering-xfmr-pftype-label">Power factor type</span><select name="pfType" aria-labelledby="engineering-xfmr-pftype-label">
+          <option value="lagging" selected>Lagging</option>
+          <option value="leading">Leading</option>
+        </select></label>
+      </div>
+      <button type="submit">Solve transformer</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="dcmachine" hidden>
+      <p class="cgpa-hint">Steady-state shunt or separately excited DC motor assuming linear magnetic circuit (constant flux constant K*Phi) and negligible armature reaction. Pout = Pconv - Prot = Tload * omega. Units: V, Ohm, V*s/rad (N*m/A), W, N*m.</p>
+      <div class="form-row">
+        <label><span id="engineering-dc-mode-label">Excitation mode</span><select id="engineering-dc-mode" name="mode" aria-labelledby="engineering-dc-mode-label">
+          <option value="shunt" selected>Shunt (Vf = Vt)</option>
+          <option value="separately">Separately excited</option>
+        </select></label>
+        <label><span>Terminal voltage Vt (V)</span><input type="text" name="vt" value="250" maxlength="30" required></label>
+        <label id="engineering-dc-vf-wrap" hidden><span>Field voltage Vf (V)</span><input id="engineering-dc-vf" type="text" name="vf" value="250" maxlength="30" required disabled></label>
+      </div>
+      <div class="form-row">
+        <label><span>Armature resistance Ra (Ohm)</span><input type="text" name="ra" value="0.2" maxlength="30" required></label>
+        <label><span>Field resistance Rf (Ohm)</span><input type="text" name="rf" value="125" maxlength="30" required></label>
+        <label><span>Flux constant K*Phi (V*s/rad)</span><input type="text" name="kPhi" value="1.2" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Rotational loss Prot (W)</span><input type="text" name="pRot" value="400" maxlength="30" required></label>
+        <label><span>Shaft load torque Tload (N*m)</span><input type="text" name="tauLoad" value="60" maxlength="30" required></label>
+      </div>
+      <button type="submit">Analyze DC machine</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="induction" hidden>
+      <p class="cgpa-hint">Three-phase squirrel-cage/wound-rotor induction motor using the IEEE per-phase equivalent circuit and Thevenin stator reduction. Core and mechanical rotational losses (Prot) are subtracted from converted power Pconv. Units: V_LL RMS, Hz, Ohm, W.</p>
+      <div class="form-row">
+        <label><span>Line-to-line voltage V_LL (V)</span><input type="text" name="vLine" value="460" maxlength="30" required></label>
+        <label><span>Frequency f (Hz)</span><input type="text" name="freq" value="60" maxlength="30" required></label>
+        <label><span>Poles (even, 2 to 24)</span><input type="text" name="poles" value="4" inputmode="numeric" maxlength="2" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Stator resistance R1 (Ohm)</span><input type="text" name="r1" value="0.641" maxlength="30" required></label>
+        <label><span>Stator reactance X1 (Ohm)</span><input type="text" name="x1" value="1.106" maxlength="30" required></label>
+        <label><span>Rotor resistance R2' (Ohm)</span><input type="text" name="r2" value="0.332" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Rotor reactance X2' (Ohm)</span><input type="text" name="x2" value="0.464" maxlength="30" required></label>
+        <label><span>Magnetizing reactance Xm (Ohm)</span><input type="text" name="xm" value="26.3" maxlength="30" required></label>
+        <label><span>Operating slip s (0 &lt; s &lt;= 2)</span><input type="text" name="slip" value="0.022" maxlength="30" required></label>
+        <label><span>Core + mechanical losses (W)</span><input type="text" name="pRot" value="2200" maxlength="30" required></label>
+      </div>
+      <button type="submit">Analyze induction motor</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="syncmachine" hidden>
+      <p class="cgpa-hint">Three-phase cylindrical (round-rotor) synchronous generator or motor at constant terminal voltage and synchronous speed (salient-pole reluctance torque neglected). Generator: Ef = Vph + Ia*(Ra + jXs); Motor: Ef = Vph - Ia*(Ra + jXs). Units: V_LL RMS, W, Ohm, Hz.</p>
+      <div class="form-row">
+        <label><span id="engineering-sync-mode-label">Machine mode</span><select name="mode" aria-labelledby="engineering-sync-mode-label">
+          <option value="generator" selected>Generator</option>
+          <option value="motor">Motor</option>
+        </select></label>
+        <label><span>Line-to-line voltage V_LL (V)</span><input type="text" name="vLine" value="480" maxlength="30" required></label>
+        <label><span>Three-phase active power P (W)</span><input type="text" name="p3ph" value="40k" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Power factor (0 &lt; pf &lt;= 1)</span><input type="text" name="pf" value="0.8" maxlength="30" required></label>
+        <label><span id="engineering-sync-pftype-label">Power factor type</span><select name="pfType" aria-labelledby="engineering-sync-pftype-label">
+          <option value="lagging" selected>Lagging</option>
+          <option value="leading">Leading</option>
+        </select></label>
+        <label><span>Synchronous reactance Xs (Ohm)</span><input type="text" name="xs" value="1.0" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Armature resistance Ra (Ohm)</span><input type="text" name="ra" value="0" maxlength="30" required></label>
+        <label><span>Frequency f (Hz)</span><input type="text" name="freq" value="60" maxlength="30" required></label>
+        <label><span>Poles (even, 2 to 48)</span><input type="text" name="poles" value="4" inputmode="numeric" maxlength="2" required></label>
+      </div>
+      <button type="submit">Analyze synchronous machine</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="perunit" hidden>
+      <p class="cgpa-hint">Per-unit base calculations and change of base using Z_base = V_base^2 / S_base and Z_pu,new = Z_pu,old * (S_new / S_old) * (V_old / V_new)^2. For three-phase systems, use three-phase VA and line-to-line V. Complex values accept a + jb or r &lt; theta (deg).</p>
+      <div class="form-row">
+        <label><span id="engineering-pu-mode-label">Conversion</span><select id="engineering-pu-mode" name="inputMode" aria-labelledby="engineering-pu-mode-label">
+          <option value="change_base" selected>Change of base (Z_pu,old to Z_pu,new)</option>
+          <option value="from_ohms">Actual impedance (Ohms to Z_pu,new)</option>
+        </select></label>
+        <label><span id="engineering-pu-sys-label">System</span><select name="systemType" aria-labelledby="engineering-pu-sys-label">
+          <option value="three-phase" selected>Three-phase (S_3ph, V_LL)</option>
+          <option value="single-phase">Single-phase (S_1ph, V_1ph)</option>
+        </select></label>
+      </div>
+      <div class="form-row" id="engineering-pu-old-wrap">
+        <label><span>Old base power S_old (VA)</span><input id="engineering-pu-sold" type="text" name="sOld" value="10M" maxlength="30" required></label>
+        <label><span>Old base voltage V_old (V)</span><input id="engineering-pu-vold" type="text" name="vOld" data-slider="1000 33000 100" value="13800" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>New base power S_new (VA)</span><input type="text" name="sNew" value="100M" maxlength="30" required></label>
+        <label><span>New base voltage V_new (V)</span><input type="text" name="vNew" data-slider="1000 33000 100" value="13200" maxlength="30" required></label>
+        <label><span>Impedance (pu or Ohm)</span><input type="text" name="zInput" value="0.02 + j0.10" maxlength="80" required spellcheck="false"></label>
+      </div>
+      <button type="submit">Convert per-unit</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="threephase" hidden>
+      <p class="cgpa-hint">Balanced three-phase positive-sequence (abc) load analysis with reference Van = (V_LL / sqrt(3)) &lt; 0 deg (Vab = V_LL &lt; 30 deg). Supports Wye (Y) and Delta loads with optional per-wire feeder impedance Zline. Units: V RMS, Ohm.</p>
+      <div class="form-row">
+        <label><span id="engineering-3ph-conn-label">Load connection</span><select name="connection" aria-labelledby="engineering-3ph-conn-label">
+          <option value="delta" selected>Delta</option>
+          <option value="wye">Wye (Y)</option>
+        </select></label>
+        <label><span>Supply line voltage V_LL (V)</span><input type="text" name="vLine" data-slider="100 1000 10" value="400" maxlength="30" required></label>
+        <label><span>Load impedance Z_phase (Ohm)</span><input type="text" name="zLoad" value="12 + j16" maxlength="80" required spellcheck="false"></label>
+        <label><span>Feeder line impedance Z_line (Ohm)</span><input type="text" name="zLine" value="0" maxlength="80" spellcheck="false"></label>
+      </div>
+      <button type="submit">Solve three-phase load</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="pfcorrection" hidden>
+      <p class="cgpa-hint">Shunt reactive power factor correction at constant real load power P and RMS bus voltage V (neglects harmonics and feeder impedance). Computes required kVAR, per-phase capacitance/inductance, and line current reduction. Units: W, V RMS, Hz.</p>
+      <div class="form-row">
+        <label><span id="engineering-pfc-sys-label">System</span><select id="engineering-pfc-sys" name="systemType" aria-labelledby="engineering-pfc-sys-label">
+          <option value="three-phase" selected>Three-phase (V_LL)</option>
+          <option value="single-phase">Single-phase (V_rms)</option>
+        </select></label>
+        <label id="engineering-pfc-conn-wrap"><span id="engineering-pfc-conn-label">Capacitor bank connection</span><select id="engineering-pfc-conn" name="bankConnection" aria-labelledby="engineering-pfc-conn-label">
+          <option value="delta" selected>Delta</option>
+          <option value="wye">Wye (Y)</option>
+        </select></label>
+        <label><span>Real load power P (W)</span><input type="text" name="pLoad" value="50k" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>RMS voltage V (V)</span><input type="text" name="vRms" value="400" maxlength="30" required></label>
+        <label><span>Frequency f (Hz)</span><input type="text" name="freq" value="50" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Existing power factor</span><input type="text" name="pfOld" value="0.7" maxlength="30" required></label>
+        <label><span id="engineering-pfc-oldtype-label">Existing pf type</span><select name="pfOldType" aria-labelledby="engineering-pfc-oldtype-label">
+          <option value="lagging" selected>Lagging</option>
+          <option value="leading">Leading</option>
+        </select></label>
+        <label><span>Target power factor</span><input type="text" name="pfNew" data-slider="0.8 1 0.01" value="0.95" maxlength="30" required></label>
+        <label><span id="engineering-pfc-newtype-label">Target pf type</span><select name="pfNewType" aria-labelledby="engineering-pfc-newtype-label">
+          <option value="lagging" selected>Lagging</option>
+          <option value="leading">Leading</option>
+        </select></label>
+      </div>
+      <button type="submit">Size correction bank</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="txline" hidden>
+      <p class="cgpa-hint">Balanced three-phase transmission line ABCD model (Short ignores shunt admittance Y; Medium uses nominal Pi; Long uses exact distributed hyperbolic functions, up to 2000 km). Voltage regulation is (|Vs|/|A| - |Vr|) / |Vr|. Units: km, Ohm/km, S/km, V_LL RMS, W.</p>
+      <div class="form-row">
+        <label><span id="engineering-tx-model-label">Line model</span><select name="model" aria-labelledby="engineering-tx-model-label">
+          <option value="short">Short line (Y neglected)</option>
+          <option value="medium" selected>Medium line (Nominal Pi)</option>
+          <option value="long">Long line (Exact hyperbolic ABCD)</option>
+        </select></label>
+        <label><span>Line length (km, up to 2000)</span><input type="text" name="lengthKm" value="200" maxlength="30" required></label>
+        <label><span>Series resistance r (Ohm/km)</span><input type="text" name="rPerKm" value="0.1" maxlength="30" required></label>
+        <label><span>Series reactance x (Ohm/km)</span><input type="text" name="xPerKm" value="0.4" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Shunt conductance g (S/km)</span><input type="text" name="gPerKm" value="0" maxlength="30" required></label>
+        <label><span>Shunt susceptance b (S/km)</span><input type="text" name="bPerKm" value="3u" maxlength="30" required></label>
+        <label><span>Receiving L-L voltage Vr (V)</span><input type="text" name="vrLine" value="220k" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Receiving 3-ph power Pr (W)</span><input type="text" name="pr3ph" value="150M" maxlength="30" required></label>
+        <label><span>Receiving power factor</span><input type="text" name="pf" value="0.9" maxlength="30" required></label>
+        <label><span id="engineering-tx-pftype-label">Receiving pf type</span><select name="pfType" aria-labelledby="engineering-tx-pftype-label">
+          <option value="lagging" selected>Lagging</option>
+          <option value="leading">Leading</option>
+        </select></label>
+      </div>
+      <button type="submit">Solve transmission line</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="fault" hidden>
+      <p class="cgpa-hint">Symmetrical components fault analysis at a faulted bus (phase a reference for SLG; phases b, c for LL and DLG; balanced 3-phase for 3PH). Sequence impedances and Vf are in per-unit (use inf for open zero-sequence path). Converts to A and MVA using S_base and V_base.</p>
+      <div class="form-row">
+        <label><span id="engineering-fault-type-label">Fault type</span><select name="faultType" aria-labelledby="engineering-fault-type-label">
+          <option value="3ph">Three-phase (3PH)</option>
+          <option value="slg" selected>Single line-to-ground (SLG)</option>
+          <option value="ll">Line-to-line (LL)</option>
+          <option value="dlg">Double line-to-ground (DLG)</option>
+        </select></label>
+        <label><span>Pre-fault voltage Vf (pu)</span><input type="text" name="vf" value="1.0" maxlength="80" required spellcheck="false"></label>
+        <label><span>Fault impedance Zf (pu)</span><input type="text" name="zf" value="0" maxlength="80" spellcheck="false"></label>
+      </div>
+      <div class="form-row">
+        <label><span>Positive-seq Z1 (pu)</span><input type="text" name="z1" value="j0.15" maxlength="80" required spellcheck="false"></label>
+        <label><span>Negative-seq Z2 (pu)</span><input type="text" name="z2" value="j0.15" maxlength="80" required spellcheck="false"></label>
+        <label><span>Zero-seq Z0 (pu or inf)</span><input type="text" name="z0" value="j0.08" maxlength="80" required spellcheck="false"></label>
+      </div>
+      <div class="form-row">
+        <label><span>Base power S_base (VA)</span><input type="text" name="sBase" value="100M" maxlength="30" required></label>
+        <label><span>Base L-L voltage V_base (V)</span><input type="text" name="vBase" value="13.8k" maxlength="30" required></label>
+      </div>
+      <button type="submit">Solve fault</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="loadflow" data-manual hidden>
+      <p class="cgpa-hint">AC power flow via polar Newton-Raphson (up to 10 buses, up to 45 branches, flat or warm start). Bus line: <code>ID Type V(pu) Angle(deg) P_net(pu) Q_net(pu)</code> where Type is SLACK, PV, or PQ and P_net = P_gen - P_load. Branch line: <code>From To R(pu) X(pu) [B_total(pu)]</code> (nominal Pi charging). Tap transformers and Q limits are not modeled.</p>
+      <div class="form-row">
+        <label><span id="loadflow-buses-label">Bus data (up to 10 buses, one per line)</span><textarea class="engineering-code" name="buses" aria-labelledby="loadflow-buses-label" rows="3" maxlength="4000" required spellcheck="false">1 SLACK 1.05 0 0 0
+2 PV 1.04 0 0.8 0
+3 PQ 1.0 0 -1.2 -0.5</textarea></label>
+        <label><span id="loadflow-branches-label">Branch data (From To R X [B_total])</span><textarea class="engineering-code" name="branches" aria-labelledby="loadflow-branches-label" rows="3" maxlength="6000" spellcheck="false">1 2 0.02 0.06 0.06
+1 3 0.08 0.24 0.05
+2 3 0.06 0.18 0.04</textarea></label>
+      </div>
+      <div class="form-row">
+        <label><span>Mismatch tolerance (pu)</span><input type="text" name="tolerance" value="1e-6" maxlength="30" required></label>
+        <label><span>Max iterations (1 to 100)</span><input type="text" name="maxIter" value="25" inputmode="numeric" maxlength="3" required></label>
+      </div>
+      <button type="submit">Solve load flow</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="modulation" hidden>
+      <p class="cgpa-hint">Analog DSB-LC AM and single-tone FM waveforms (normalized 1 Ohm load power), or baseband BPSK, QPSK, and Gray-coded 16-QAM constellations (unit average symbol energy Es = 1) with seeded complex AWGN. Units: V, Hz.</p>
+      <label><span id="engineering-mod-mode-label">Modulation mode</span><select id="engineering-mod-mode" name="mode" aria-labelledby="engineering-mod-mode-label">
+        <option value="am" selected>AM (DSB-LC)</option>
+        <option value="fm">FM (Single-tone)</option>
+        <option value="bpsk">BPSK constellation (AWGN)</option>
+        <option value="qpsk">QPSK constellation (AWGN)</option>
+        <option value="qam16">16-QAM constellation (AWGN)</option>
+      </select></label>
+      <div data-mod-group="analog">
+        <div class="form-row">
+          <label><span>Carrier amplitude Ac (V)</span><input type="text" name="ac" value="1" maxlength="30" required></label>
+          <label><span>Carrier frequency fc (Hz)</span><input type="text" name="fc" data-slider="1 100 1" value="20" maxlength="30" required></label>
+          <label><span>Message frequency fm (Hz)</span><input type="text" name="fm" data-slider="0.1 10 0.1" value="2" maxlength="30" required></label>
+        </div>
+        <div class="form-row">
+          <label data-mod-analog="am"><span>Modulation index mu (0 to 5)</span><input type="text" name="modIndex" data-slider="0 5 0.05" value="0.5" maxlength="30" required></label>
+          <label data-mod-analog="fm" hidden><span>Frequency deviation delta_f (Hz)</span><input type="text" name="deltaF" data-slider="0 30 0.5" value="6" maxlength="30" required disabled></label>
+          <label><span>Message cycles to plot (1 to 5)</span><input type="text" name="cycles" value="2" inputmode="numeric" maxlength="1" required></label>
+        </div>
+      </div>
+      <div data-mod-group="digital" hidden>
+        <div class="form-row">
+          <label><span>Eb/N0 (dB, -20 to 40)</span><input type="text" name="ebN0Db" value="10" maxlength="30" required disabled></label>
+          <label><span>Symbols to simulate (1 to 2000)</span><input type="text" name="symbols" value="400" inputmode="numeric" maxlength="4" required disabled></label>
+          <label><span>PRNG seed</span><input type="text" name="seed" value="42" inputmode="numeric" maxlength="10" required disabled></label>
+        </div>
+      </div>
+      <button type="submit">Simulate modulation</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="ber" data-manual hidden>
+      <p class="cgpa-hint">Compare exact analytical BER formulas over AWGN against a deterministic seeded Monte Carlo simulation. Total simulated bits (points * bits per point) are capped at 200000. Eb/N0 is in dB; zero observed bit errors omit the log10 simulated point.</p>
+      <div class="form-row">
+        <label><span id="engineering-ber-scheme-label">Modulation scheme</span><select name="scheme" aria-labelledby="engineering-ber-scheme-label">
+          <option value="bpsk" selected>BPSK (coherent)</option>
+          <option value="qpsk">QPSK (Gray-coded coherent)</option>
+          <option value="qam16">16-QAM (Gray-coded coherent)</option>
+          <option value="fsk_coherent">BFSK (coherent orthogonal)</option>
+          <option value="fsk_noncoherent">BFSK (non-coherent orthogonal)</option>
+          <option value="dpsk">DBPSK (differential)</option>
+        </select></label>
+        <label><span>Start Eb/N0 (dB)</span><input type="text" name="snrStartDb" value="0" maxlength="30" required></label>
+        <label><span>Stop Eb/N0 (dB)</span><input type="text" name="snrStopDb" value="12" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>SNR points (2 to 25)</span><input type="text" name="points" value="13" inputmode="numeric" maxlength="2" required></label>
+        <label><span>Simulated bits per point (100 to 20000)</span><input type="text" name="bitsPerPoint" value="5000" inputmode="numeric" maxlength="5" required></label>
+        <label><span>PRNG seed</span><input type="text" name="seed" value="12345" inputmode="numeric" maxlength="10" required></label>
+      </div>
+      <button type="submit">Compare BER</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="infotheory" hidden>
+      <p class="cgpa-hint">Compute discrete memoryless source entropy H(X) and optimal binary Huffman code (up to 32 symbols, probabilities summing to 1), Binary Symmetric Channel (BSC) capacity C = 1 - H2(p), or AWGN Shannon-Hartley capacity C = B * log2(1 + SNR). Units: bits/symbol, bits/use, Hz, bps.</p>
+      <label><span id="engineering-info-mode-label">Calculation</span><select id="engineering-info-mode" name="mode" aria-labelledby="engineering-info-mode-label">
+        <option value="source" selected>Source entropy and Huffman code</option>
+        <option value="bsc">Binary Symmetric Channel (BSC)</option>
+        <option value="shannon">AWGN Shannon-Hartley capacity</option>
+      </select></label>
+      <div data-info-mode="source">
+        <label><span>Symbols and probabilities (e.g. A:0.4, B:0.25 or comma-separated values)</span><textarea class="engineering-code" name="symbols" rows="3" maxlength="2000" required spellcheck="false">A:0.4, B:0.25, C:0.2, D:0.1, E:0.05</textarea></label>
+      </div>
+      <div data-info-mode="bsc" hidden>
+        <div class="form-row">
+          <label><span>Crossover probability p (0 to 1)</span><input type="text" name="crossoverProb" value="0.1" maxlength="30" required disabled></label>
+          <label><span>Input probability P(X = 1) (0 to 1)</span><input type="text" name="inputProb" value="0.5" maxlength="30" required disabled></label>
+        </div>
+      </div>
+      <div data-info-mode="shannon" hidden>
+        <div class="form-row">
+          <label><span>Channel bandwidth B (Hz)</span><input type="text" name="bandwidth" value="1M" maxlength="30" required disabled></label>
+          <label><span>Signal-to-noise ratio SNR</span><input type="text" name="snr" value="20" maxlength="30" required disabled></label>
+          <label><span id="engineering-info-snrunit-label">SNR unit</span><select name="snrUnit" aria-labelledby="engineering-info-snrunit-label" disabled>
+            <option value="db" selected>dB</option>
+            <option value="linear">Linear ratio</option>
+          </select></label>
+        </div>
+      </div>
+      <button type="submit">Calculate information metrics</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="smith" hidden>
+      <p class="cgpa-hint">Lossless transmission line Smith chart analysis (passive load R_L &gt;= 0, real characteristic impedance Z0 &gt; 0). Computes normalized load, Gamma, VSWR, Z_in at distance d/lambda, quarter-wave transformer match, and both single-stub solutions (0 to 0.5 lambda). Accepts a + jb or r &lt; theta.</p>
+      <div class="form-row">
+        <label><span>Characteristic impedance Z0 (Ohm)</span><input type="text" name="z0" data-slider="5 200 1" value="50" maxlength="30" required></label>
+        <label><span>Load impedance ZL (Ohm)</span><input type="text" id="engineering-smith-load" name="zl" value="100 + j50" maxlength="80" required spellcheck="false"></label>
+        <label><span>Line length d / lambda</span><input type="text" name="distanceLambda" data-slider="0 1 0.005" value="0.125" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Load resistance R (Ohm)</span><input id="engineering-smith-resistance" class="engineering-slider" type="range" min="0" max="300" step="1" value="100"></label>
+        <label><span>Load reactance X (Ohm)</span><input id="engineering-smith-reactance" class="engineering-slider" type="range" min="-300" max="300" step="1" value="50"></label>
+      </div>
+      <div class="form-row">
+        <label><span id="engineering-smith-stubtype-label">Single-stub configuration</span><select name="stubType" aria-labelledby="engineering-smith-stubtype-label">
+          <option value="shunt" selected>Shunt stub</option>
+          <option value="series">Series stub</option>
+        </select></label>
+        <label><span id="engineering-smith-stubterm-label">Stub termination</span><select name="stubTermination" aria-labelledby="engineering-smith-stubterm-label">
+          <option value="short" selected>Short-circuited</option>
+          <option value="open">Open-circuited</option>
+        </select></label>
+      </div>
+      <button type="submit">Analyze Smith chart</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="fieldmap" hidden>
+      <p class="cgpa-hint">2D electrostatic field E and potential V from point charges (in free space, z = 0 plane), or magnetostatic B and H from infinite z-directed line currents. Enter up to 12 sources as <code>x(m) y(m) Q(C)</code> or <code>x(m) y(m) I(A)</code>. Grid arrows use compressed lengths.</p>
+      <div class="form-row">
+        <label><span id="engineering-field-mode-label">Source type</span><select name="mode" aria-labelledby="engineering-field-mode-label">
+          <option value="charge" selected>Point charges (E-field, V/m)</option>
+          <option value="current">Line currents along +z (B-field, T)</option>
+        </select></label>
+        <label><span>Plot half-span (m)</span><input type="text" name="span" value="2" maxlength="30" required></label>
+        <label><span>Grid resolution (5 to 21)</span><input type="text" name="gridN" value="11" inputmode="numeric" maxlength="2" required></label>
+      </div>
+      <label><span>Sources (one per line: x y value)</span><textarea class="engineering-code" name="sources" rows="3" maxlength="2000" required spellcheck="false">-1 0 1n
+1 0 -1n</textarea></label>
+      <div class="form-row">
+        <label><span>Probe x (m)</span><input type="text" name="probeX" value="0" maxlength="30" required></label>
+        <label><span>Probe y (m)</span><input type="text" name="probeY" value="0.5" maxlength="30" required></label>
+      </div>
+      <button type="submit">Compute field map</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="antenna" hidden>
+      <p class="cgpa-hint">Far-field normalized radiation pattern, directivity (numerical integration over 3D sphere), and beamwidth for a center-fed thin linear dipole (sinusoidal current distribution) or a Uniform Linear Array (ULA) of N isotropic elements (2 to 64). Angle theta = 0 deg is along the axis.</p>
+      <label><span id="engineering-ant-mode-label">Antenna model</span><select id="engineering-ant-mode" name="mode" aria-labelledby="engineering-ant-mode-label">
+        <option value="dipole" selected>Thin linear dipole</option>
+        <option value="ula">Uniform linear array (ULA)</option>
+      </select></label>
+      <div data-antenna-mode="dipole">
+        <div class="form-row">
+          <label><span>Dipole length L / lambda (0.001 to 5)</span><input type="text" name="lengthLambda" data-slider="0.05 2 0.05" value="0.5" maxlength="30" required></label>
+        </div>
+      </div>
+      <div data-antenna-mode="ula" hidden>
+        <div class="form-row">
+          <label><span>Number of elements N (2 to 64)</span><input type="text" name="elements" data-slider="2 32 1" value="8" inputmode="numeric" maxlength="2" required disabled></label>
+          <label><span>Element spacing d / lambda (0.01 to 10)</span><input type="text" name="spacingLambda" data-slider="0.05 2 0.05" value="0.5" maxlength="30" required disabled></label>
+          <label><span>Progressive phase shift beta (deg)</span><input type="text" name="phaseDeg" data-slider="-180 180 5" value="0" maxlength="30" required disabled></label>
+        </div>
+      </div>
+      <button type="submit">Plot radiation pattern</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="pnjunction" hidden>
+      <p class="cgpa-hint">Abrupt step PN junction at T = 300 K (Vt = 25.852 mV, full ionization). Uses textbook 300 K constants: Si (ni = 1.5e10 cm^-3, eps_r = 11.7), Ge (2.4e13, 16.0), GaAs (1.8e6, 12.9). Depletion approximation applies for Va &lt; Vbi; Shockley I-V neglects series resistance and breakdown.</p>
+      <div class="form-row">
+        <label><span id="engineering-pn-mat-label">Material (300 K)</span><select name="material" aria-labelledby="engineering-pn-mat-label">
+          <option value="Si" selected>Silicon (Si)</option>
+          <option value="Ge">Germanium (Ge)</option>
+          <option value="GaAs">Gallium Arsenide (GaAs)</option>
+        </select></label>
+        <label><span>Acceptor doping Na (cm^-3)</span><input type="text" name="na" value="1e17" maxlength="30" required></label>
+        <label><span>Donor doping Nd (cm^-3)</span><input type="text" name="nd" value="1e15" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Applied bias Va (V)</span><input type="text" name="va" value="-2" maxlength="30" required></label>
+        <label><span>Junction area A (cm^2)</span><input type="text" name="area" value="1e-4" maxlength="30" required></label>
+        <label><span>Saturation current Is (A)</span><input type="text" name="isat" value="1p" maxlength="30" required></label>
+        <label><span>Ideality factor n (1 to 5)</span><input type="text" name="n" value="1" maxlength="30" required></label>
+      </div>
+      <button type="submit">Solve PN junction</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="semiconductor" hidden>
+      <p class="cgpa-hint">Thermal equilibrium carrier concentrations (n0, p0) and Fermi level at T = 300 K (kT = 25.852 meV) assuming complete ionization and Maxwell-Boltzmann statistics. 300 K constants (Eg, ni, Nc, Nv): Si (1.12 eV, 1.5e10, 2.8e19, 1.04e19), Ge (0.66 eV, 2.4e13, 1.04e19, 6.0e18), GaAs (1.42 eV, 1.8e6, 4.7e17, 7.0e18) in cm^-3.</p>
+      <div class="form-row">
+        <label><span id="engineering-semi-mat-label">Material (300 K)</span><select name="material" aria-labelledby="engineering-semi-mat-label">
+          <option value="Si" selected>Silicon (Si)</option>
+          <option value="Ge">Germanium (Ge)</option>
+          <option value="GaAs">Gallium Arsenide (GaAs)</option>
+        </select></label>
+        <label><span>Donor concentration Nd (cm^-3)</span><input type="text" name="nd" value="1e16" maxlength="30" required></label>
+        <label><span>Acceptor concentration Na (cm^-3)</span><input type="text" name="na" value="0" maxlength="30" required></label>
+      </div>
+      <button type="submit">Calculate carriers and Fermi level</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="convolution" hidden>
+      <p class="cgpa-hint">Compute discrete-time linear convolution y[n] = sum x[k]*h[n - k] (length Lx + Lh - 1, starting at n_x0 + n_h0) or N-point circular convolution (N = max(Lx, Lh)). Enter up to 256 real samples per sequence separated by spaces or commas (engineering suffixes supported).</p>
+      <div class="form-row">
+        <label><span id="engineering-conv-mode-label">Convolution type</span><select name="mode" aria-labelledby="engineering-conv-mode-label">
+          <option value="linear" selected>Linear convolution</option>
+          <option value="circular">Circular convolution (N = max(Lx, Lh))</option>
+        </select></label>
+        <label><span>x[n] start index n_x0</span><input type="text" name="nx0" value="0" inputmode="numeric" maxlength="6" required></label>
+        <label><span>h[n] start index n_h0</span><input type="text" name="nh0" value="0" inputmode="numeric" maxlength="6" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Input sequence x[n]</span><textarea class="engineering-code" name="x" rows="3" maxlength="8000" required spellcheck="false">1, 2, 3, 4</textarea></label>
+        <label><span>Impulse response h[n]</span><textarea class="engineering-code" name="h" rows="3" maxlength="8000" required spellcheck="false">1, 1, 1</textarea></label>
+      </div>
+      <button type="submit">Compute convolution</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="sampling" hidden>
+      <p class="cgpa-hint">Sample a continuous-time sinusoid x(t) = A*cos(2*pi*f0*t + phi) at uniform rate fs (4 to 120 samples) and inspect the aliased reconstruction x_rec(t) in the first Nyquist zone [0, fs/2]. Phase inversion occurs when f0 folds from an odd-to-even transition. Units: Hz, deg.</p>
+      <div class="form-row">
+        <label><span>Signal frequency f0 (Hz)</span><input type="text" name="signalFreq" data-slider="10 1500 10" value="700" maxlength="30" required></label>
+        <label><span>Sample rate fs (Hz)</span><input type="text" name="sampleRate" data-slider="100 3000 10" value="1000" maxlength="30" required></label>
+        <label><span>Amplitude A</span><input type="text" name="amplitude" value="1" maxlength="30" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Phase phi (deg, -360 to 360)</span><input type="text" name="phaseDeg" value="0" maxlength="30" required></label>
+        <label><span>Sample count N (4 to 120)</span><input type="text" name="sampleCount" value="16" inputmode="numeric" maxlength="3" required></label>
+      </div>
+      <button type="submit">Analyze sampling</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="fir" hidden>
+      <p class="cgpa-hint">Linear-phase FIR windowed-sinc filter design (3 to 201 taps, causal group delay (N - 1)/2 samples). High-pass and band-stop filters require an odd tap count (Type I linear phase). Plots frequency magnitude response from 0 to fs/2 and impulse response h[n]. Units: Hz.</p>
+      <div class="form-row">
+        <label><span id="engineering-fir-type-label">Filter type</span><select id="engineering-fir-type" name="type" aria-labelledby="engineering-fir-type-label">
+          <option value="lowpass" selected>Low-pass</option>
+          <option value="highpass">High-pass (odd taps)</option>
+          <option value="bandpass">Band-pass</option>
+          <option value="bandstop">Band-stop (odd taps)</option>
+        </select></label>
+        <label><span id="engineering-fir-win-label">Window</span><select name="window" aria-labelledby="engineering-fir-win-label">
+          <option value="rectangular">Rectangular</option>
+          <option value="bartlett">Bartlett (triangular)</option>
+          <option value="hann">Hann</option>
+          <option value="hamming" selected>Hamming</option>
+          <option value="blackman">Blackman</option>
+        </select></label>
+        <label><span>Taps N (3 to 201)</span><input type="text" name="taps" data-slider="3 121 2" value="31" inputmode="numeric" maxlength="3" required></label>
+      </div>
+      <div class="form-row">
+        <label><span>Sample rate fs (Hz)</span><input type="text" name="fs" value="1000" maxlength="30" required></label>
+        <label><span>Cutoff frequency fc (Hz)</span><input type="text" name="fc" data-slider="10 490 5" value="200" maxlength="30" required></label>
+        <label id="engineering-fir-fc2-wrap" hidden><span>Upper cutoff fc2 (Hz)</span><input id="engineering-fir-fc2" type="text" name="fc2" value="350" maxlength="30" required disabled></label>
+      </div>
+      <button type="submit">Design FIR filter</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="unitconv" hidden>
+      <p class="cgpa-hint">Convert between common EEE and SI units, including temperature (C, K, F, R; must be at or above absolute zero) and logarithmic power (dBm, dBW; requires positive power). Numeric input supports SI suffixes (p, n, u, m, k, M, G).</p>
+      <div class="form-row">
+        <label><span id="engineering-unitconv-cat-label">Quantity category</span><select id="engineering-unitconv-cat" name="category" aria-labelledby="engineering-unitconv-cat-label">
+          <option value="voltage" selected>Voltage (V, mV, kV)</option>
+          <option value="current">Electric Current (A, mA, uA)</option>
+          <option value="resistance">Resistance (Ohm, kOhm, MOhm)</option>
+          <option value="conductance">Conductance (S, mS, uS)</option>
+          <option value="capacitance">Capacitance (F, uF, nF, pF)</option>
+          <option value="inductance">Inductance (H, mH, uH, nH)</option>
+          <option value="frequency">Frequency (Hz, kHz, rad/s, RPM)</option>
+          <option value="power">Power (W, mW, dBm, dBW, hp)</option>
+          <option value="energy">Energy (J, kWh, eV, cal)</option>
+          <option value="charge">Electric Charge (C, mAh, Ah, e)</option>
+          <option value="magnetic_flux">Magnetic Flux (Wb, mWb, Mx)</option>
+          <option value="magnetic_flux_density">Magnetic Flux Density (T, mT, G)</option>
+          <option value="magnetic_field">Magnetic Field H (A/m, kA/m, Oe)</option>
+          <option value="length">Length / PCB (m, mm, um, mil, in)</option>
+          <option value="area">Area / Wire (m^2, mm^2, cmil)</option>
+          <option value="time">Time (s, ms, us, ns, h)</option>
+          <option value="angle">Angle (deg, rad, mrad, rev)</option>
+          <option value="temperature">Temperature (C, K, F, R)</option>
+          <option value="data_rate">Data Rate (bps, Mbps, MB/s)</option>
+        </select></label>
+        <label><span>Value</span><input type="text" name="value" data-slider="-50 100 0.5" value="5" maxlength="40" required></label>
+      </div>
+      <div class="form-row">
+        <label><span id="engineering-unitconv-from-label">From unit</span><select id="engineering-unitconv-from" name="fromUnit" aria-labelledby="engineering-unitconv-from-label">
+          <option value="V" selected>Volt (V)</option>
+        </select></label>
+        <label><span id="engineering-unitconv-to-label">To unit</span><select id="engineering-unitconv-to" name="toUnit" aria-labelledby="engineering-unitconv-to-label">
+          <option value="mV" selected>Millivolt (mV)</option>
+        </select></label>
+      </div>
+      <button type="submit">Convert unit</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="constants" hidden>
+      <p class="cgpa-hint">Offline CODATA 2022 recommended values of fundamental physical constants in SI units (including exact 2019 SI defining constants and updated CODATA 2022 electromagnetic/quantum values). Leave search blank to list all constants in the selected category.</p>
+      <div class="form-row">
+        <label><span>Search name, symbol, or unit</span><input type="search" name="query" value="" placeholder="e.g. permittivity, Planck, Boltzmann" maxlength="100" spellcheck="false"></label>
+        <label><span id="engineering-const-cat-label">Category</span><select name="category" aria-labelledby="engineering-const-cat-label">
+          <option value="all" selected>All categories</option>
+          <option value="Electromagnetism">Electromagnetism</option>
+          <option value="Quantum & Atomic">Quantum &amp; Atomic</option>
+          <option value="Thermodynamics">Thermodynamics</option>
+          <option value="Universal & SI">Universal &amp; SI</option>
+        </select></label>
+      </div>
+      <button type="submit">Search constants</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="resistor" hidden>
+      <p class="cgpa-hint">IEC 60062 resistor colour code decoder and encoder for 4-band, 5-band, and 6-band axial resistors. Resistance in Ohms (suffixes m, k, M, G); temperature coefficient (TCR) in ppm/K.</p>
+      <div class="form-row">
+        <label><span id="engineering-res-dir-label">Direction</span><select id="engineering-res-dir" name="direction" aria-labelledby="engineering-res-dir-label">
+          <option value="decode" selected>Colours to resistance</option>
+          <option value="encode">Resistance to colours</option>
+        </select></label>
+        <label><span id="engineering-res-bands-label">Band count</span><select id="engineering-res-bands" name="bands" aria-labelledby="engineering-res-bands-label">
+          <option value="4" selected>4-band (2 digits, mult, tol)</option>
+          <option value="5">5-band (3 digits, mult, tol)</option>
+          <option value="6">6-band (3 digits, mult, tol, TCR)</option>
+        </select></label>
+      </div>
+      <div data-resistor-dir="decode">
+        <div class="form-row">
+          <label><span id="engineering-res-b1-label">Band 1 (1st digit)</span><select name="band1" aria-labelledby="engineering-res-b1-label">
+            <option value="brown">Brown (1)</option>
+            <option value="red">Red (2)</option>
+            <option value="orange">Orange (3)</option>
+            <option value="yellow" selected>Yellow (4)</option>
+            <option value="green">Green (5)</option>
+            <option value="blue">Blue (6)</option>
+            <option value="violet">Violet (7)</option>
+            <option value="grey">Grey (8)</option>
+            <option value="white">White (9)</option>
+          </select></label>
+          <label><span id="engineering-res-b2-label">Band 2 (2nd digit)</span><select name="band2" aria-labelledby="engineering-res-b2-label">
+            <option value="black">Black (0)</option>
+            <option value="brown">Brown (1)</option>
+            <option value="red">Red (2)</option>
+            <option value="orange">Orange (3)</option>
+            <option value="yellow">Yellow (4)</option>
+            <option value="green">Green (5)</option>
+            <option value="blue">Blue (6)</option>
+            <option value="violet" selected>Violet (7)</option>
+            <option value="grey">Grey (8)</option>
+            <option value="white">White (9)</option>
+          </select></label>
+          <label id="engineering-res-b3-wrap" hidden><span id="engineering-res-b3-label">Band 3 (3rd digit)</span><select id="engineering-res-b3" name="band3" aria-labelledby="engineering-res-b3-label" disabled>
+            <option value="black" selected>Black (0)</option>
+            <option value="brown">Brown (1)</option>
+            <option value="red">Red (2)</option>
+            <option value="orange">Orange (3)</option>
+            <option value="yellow">Yellow (4)</option>
+            <option value="green">Green (5)</option>
+            <option value="blue">Blue (6)</option>
+            <option value="violet">Violet (7)</option>
+            <option value="grey">Grey (8)</option>
+            <option value="white">White (9)</option>
+          </select></label>
+        </div>
+        <div class="form-row">
+          <label><span id="engineering-res-mult-label">Multiplier</span><select name="multiplier" aria-labelledby="engineering-res-mult-label">
+            <option value="silver">Silver (x0.01)</option>
+            <option value="gold">Gold (x0.1)</option>
+            <option value="black">Black (x1)</option>
+            <option value="brown">Brown (x10)</option>
+            <option value="red" selected>Red (x100)</option>
+            <option value="orange">Orange (x1k)</option>
+            <option value="yellow">Yellow (x10k)</option>
+            <option value="green">Green (x100k)</option>
+            <option value="blue">Blue (x1M)</option>
+            <option value="violet">Violet (x10M)</option>
+            <option value="grey">Grey (x100M)</option>
+            <option value="white">White (x1G)</option>
+          </select></label>
+          <label><span id="engineering-res-tol-label">Tolerance</span><select name="tolerance" aria-labelledby="engineering-res-tol-label">
+            <option value="silver">Silver (+/- 10%)</option>
+            <option value="gold" selected>Gold (+/- 5%)</option>
+            <option value="red">Red (+/- 2%)</option>
+            <option value="brown">Brown (+/- 1%)</option>
+            <option value="green">Green (+/- 0.5%)</option>
+            <option value="blue">Blue (+/- 0.25%)</option>
+            <option value="violet">Violet (+/- 0.1%)</option>
+            <option value="grey">Grey (+/- 0.05%)</option>
+          </select></label>
+          <label id="engineering-res-tc-wrap" hidden><span id="engineering-res-tc-label">Tempco (TCR)</span><select id="engineering-res-tc" name="tempco" aria-labelledby="engineering-res-tc-label" disabled>
+            <option value="black">Black (250 ppm/K)</option>
+            <option value="brown" selected>Brown (100 ppm/K)</option>
+            <option value="red">Red (50 ppm/K)</option>
+            <option value="yellow">Yellow (25 ppm/K)</option>
+            <option value="green">Green (20 ppm/K)</option>
+            <option value="orange">Orange (15 ppm/K)</option>
+            <option value="blue">Blue (10 ppm/K)</option>
+            <option value="violet">Violet (5 ppm/K)</option>
+            <option value="grey">Grey (1 ppm/K)</option>
+          </select></label>
+        </div>
+      </div>
+      <div data-resistor-dir="encode" hidden>
+        <div class="form-row">
+          <label><span>Resistance (Ohm)</span><input type="text" name="resistance" value="4.7k" maxlength="30" required disabled></label>
+          <label><span id="engineering-res-tolpct-label">Tolerance (%)</span><select name="tolerancePct" aria-labelledby="engineering-res-tolpct-label" disabled>
+            <option value="10">+/- 10% (Silver)</option>
+            <option value="5" selected>+/- 5% (Gold)</option>
+            <option value="2">+/- 2% (Red)</option>
+            <option value="1">+/- 1% (Brown)</option>
+            <option value="0.5">+/- 0.5% (Green)</option>
+            <option value="0.25">+/- 0.25% (Blue)</option>
+            <option value="0.1">+/- 0.1% (Violet)</option>
+            <option value="0.05">+/- 0.05% (Grey)</option>
+          </select></label>
+          <label id="engineering-res-tcval-wrap" hidden><span id="engineering-res-tcval-label">Tempco (ppm/K)</span><select id="engineering-res-tcval" name="tempcoPpm" aria-labelledby="engineering-res-tcval-label" disabled>
+            <option value="250">250 ppm/K (Black)</option>
+            <option value="100" selected>100 ppm/K (Brown)</option>
+            <option value="50">50 ppm/K (Red)</option>
+            <option value="25">25 ppm/K (Yellow)</option>
+            <option value="20">20 ppm/K (Green)</option>
+            <option value="15">15 ppm/K (Orange)</option>
+            <option value="10">10 ppm/K (Blue)</option>
+            <option value="5">5 ppm/K (Violet)</option>
+            <option value="1">1 ppm/K (Grey)</option>
+          </select></label>
+        </div>
+      </div>
+      <button type="submit">Solve resistor colour code</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="eseries" hidden>
+      <p class="cgpa-hint">IEC 60063 standard resistor series (E12: 10%, E24: 5%, E96: 1%). Finds the nearest standard value or optimal unloaded resistive voltage divider pairs Vout = Vin * R2 / (R1 + R2) within [R_min, R_max] (up to 8 decades). Units: Ohm, V.</p>
+      <div class="form-row">
+        <label><span id="engineering-eseries-mode-label">Mode</span><select id="engineering-eseries-mode" name="mode" aria-labelledby="engineering-eseries-mode-label">
+          <option value="nearest" selected>Nearest E-series value</option>
+          <option value="divider">Voltage divider pair finder</option>
+        </select></label>
+        <label><span id="engineering-eseries-series-label">E-series</span><select name="series" aria-labelledby="engineering-eseries-series-label">
+          <option value="E12">E12 (12/decade, 10%)</option>
+          <option value="E24" selected>E24 (24/decade, 5%)</option>
+          <option value="E96">E96 (96/decade, 1%)</option>
+        </select></label>
+      </div>
+      <div data-eseries-mode="nearest">
+        <div class="form-row">
+          <label><span>Target resistance (Ohm)</span><input type="text" name="target" data-slider="100 10000 10" value="4850" maxlength="30" required></label>
+        </div>
+      </div>
+      <div data-eseries-mode="divider" hidden>
+        <div class="form-row">
+          <label><span>Input voltage Vin (V)</span><input type="text" name="vin" value="5" maxlength="30" required disabled></label>
+          <label><span>Target output Vout (V)</span><input type="text" name="vout" value="3.3" maxlength="30" required disabled></label>
+          <label><span>Pairs to show (1 to 20)</span><input type="text" name="topN" value="8" inputmode="numeric" maxlength="2" required disabled></label>
+        </div>
+        <div class="form-row">
+          <label><span>Min resistor R_min (Ohm)</span><input type="text" name="minR" value="1k" maxlength="30" required disabled></label>
+          <label><span>Max resistor R_max (Ohm)</span><input type="text" name="maxR" value="100k" maxlength="30" required disabled></label>
+        </div>
+      </div>
+      <button type="submit">Find E-series match</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+
+    <form data-engineering-panel="formulas" hidden>
+      <p class="cgpa-hint">Offline reference of 64 standard BUET EEE formulas grouped across 8 core subjects. Search by formula name, symbol, keyword, or filter by subject. Leave search blank to browse all formulas in the selected subject.</p>
+      <div class="form-row">
+        <label><span>Search formula, symbol, or keyword</span><input type="search" name="query" value="" placeholder="e.g. Nyquist, cutoff, transformer" maxlength="100" spellcheck="false"></label>
+        <label><span id="engineering-formulas-subj-label">Subject</span><select name="subject" aria-labelledby="engineering-formulas-subj-label">
+          <option value="all" selected>All subjects (64 formulas)</option>
+          <option value="DC & AC Circuits">DC &amp; AC Circuits</option>
+          <option value="Analog Electronics & Op-Amps">Analog Electronics &amp; Op-Amps</option>
+          <option value="Signals, Systems & DSP">Signals, Systems &amp; DSP</option>
+          <option value="Control Systems">Control Systems</option>
+          <option value="Power Systems & Electrical Machines">Power Systems &amp; Electrical Machines</option>
+          <option value="Communication & Information Theory">Communication &amp; Information Theory</option>
+          <option value="Electromagnetics & Transmission Lines">Electromagnetics &amp; Transmission Lines</option>
+          <option value="Semiconductor Physics & Digital Logic">Semiconductor Physics &amp; Digital Logic</option>
+        </select></label>
+      </div>
+      <button type="submit">Search formulas</button>
+      <p class="cgpa-hint" role="status"></p>
+      <div class="engineering-result"></div>
+    </form>
+  </div>
+</section>
+
+<section id="view-laboratory" class="view" aria-labelledby="laboratory-heading">
+  <h2 id="laboratory-heading" class="view-title">Laboratory</h2>
+  <div class="academics-grid">
+    <section class="card lab-card lab-sheets" id="lab-sheets" aria-labelledby="lab-sheets-heading" tabindex="-1" hidden>
+      <h3 id="lab-sheets-heading">Lab sheets</h3>
+      <div class="form-row">
+        <label><span>Term</span><select id="lab-sheets-term"></select></label>
+        <label><span>Course</span><select id="lab-sheets-course"></select></label>
+      </div>
+      <label><span>Experiment</span><select id="lab-sheets-experiment"></select></label>
+      <div class="planner-actions">
+        <button class="planner-button" id="lab-sheets-open" type="button">Open</button>
+        <button type="button" class="planner-button" id="lab-sheets-download">Download</button>
+      </div>
+      <p class="cgpa-hint" id="lab-sheets-status" role="status"></p>
+    </section>
+    <section class="card lab-card" aria-labelledby="lab-analysis-heading">
+      <h3 id="lab-analysis-heading">Measurements and graphs</h3>
+      <p class="cgpa-hint">Paste two numeric columns in CSV or TSV format. An optional header row names the axes. Use a decimal point for fractional values.</p>
+      <form id="lab-analysis">
+        <label><span>Import CSV or TSV</span><input id="lab-file" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values,text/plain"></label>
+        <label><span>Measurement data</span><textarea class="engineering-code" id="lab-data" rows="7" maxlength="100000" required spellcheck="false">Current (A),Voltage (V)
+0.1,0.49
+0.2,1.04
+0.3,1.48
+0.4,2.02
+0.5,2.51</textarea></label>
+        <div class="form-row">
+          <label><span>Reference value for y (optional)</span><input id="lab-reference" inputmode="decimal" maxlength="36"></label>
+          <label><span>Instrument resolution for y (optional)</span><input id="lab-resolution" inputmode="decimal" maxlength="36"></label>
+        </div>
+        <p class="cgpa-hint">Uncertainty of the mean assumes independent measurements. The instrument estimate assumes rounding within half the resolution.</p>
+        <button type="submit">Analyze measurements</button>
+      </form>
+      <p id="lab-status" class="cgpa-hint" role="status"></p>
+      <div id="lab-result" class="engineering-result"></div>
+    </section>
+
+    <section class="card lab-card" aria-labelledby="lab-report-heading">
+      <h3 id="lab-report-heading">Report builder</h3>
+      <p class="cgpa-hint">Write your report and include the current analysis. Download it before closing the planner to save a copy.</p>
+      <form id="lab-report">
+        <label><span>Experiment title</span><input type="text" name="title" placeholder="e.g. Measuring resistance with Ohm’s law" maxlength="140" required></label>
+        <label><span>Aim</span><textarea name="aim" rows="2" maxlength="3500"></textarea></label>
+        <label><span>Method</span><textarea name="method" rows="3" maxlength="5000"></textarea></label>
+        <label><span>Discussion</span><textarea name="discussion" rows="3" maxlength="5000"></textarea></label>
+        <label><span>Conclusion</span><textarea name="conclusion" rows="2" maxlength="3500"></textarea></label>
+        <label class="lab-check"><input type="checkbox" name="include-data" checked> Include raw measurement data</label>
+        <div class="planner-actions">
+          <button type="submit">Preview report</button>
+          <button id="lab-download" class="planner-button" type="button">Download Markdown</button>
+        </div>
+      </form>
+      <p id="lab-report-status" class="cgpa-hint" role="status"></p>
+      <textarea class="engineering-code" id="lab-preview" rows="10" aria-label="Markdown report preview" readonly hidden></textarea>
+    </section>
+
+  </div>
+</section>
+
+<section id="view-practice" class="view" aria-labelledby="practice-heading">
+  <h2 id="practice-heading" class="view-title">Term Final Practice</h2>
+  <div id="exam-tabs" class="planner-actions exam-tabs" aria-label="Examination preparation">
+    <button type="button" class="planner-button" data-exam-tab="bank" aria-pressed="true">Question bank</button>
+    <button type="button" class="planner-button" data-exam-tab="ct" aria-pressed="false">CT archive</button>
+    <button type="button" class="planner-button" data-exam-tab="analytics" aria-pressed="false">Question analytics</button>
+    <button type="button" class="planner-button" data-exam-tab="sets" aria-pressed="false">Practice sets</button>
+    <button type="button" class="planner-button" data-exam-tab="mistakes" aria-pressed="false">Mistake notebook</button>
+    <button type="button" class="planner-button" data-exam-tab="revision" aria-pressed="false">Revision cards</button>
+  </div>
+  <p id="exam-feedback" class="cgpa-hint" role="status"></p>
+  <form id="exam-save-set" class="card planner-actions exam-save-set" hidden>
+    <p id="exam-pick-count" role="status"></p>
+    <label><span>Practice set name</span><input id="exam-set-name" maxlength="80" required></label>
+    <button type="submit">Save practice set</button>
+    <button type="button" id="exam-clear-picked" class="planner-button">Clear selection</button>
+  </form>
+  <section data-exam-panel="bank" aria-label="Question bank">
+    <div class="card tf-controls">
+      <label class="handbook-field"><span id="tf-term-label">Term</span><select id="tf-term" aria-labelledby="tf-term-label"></select></label>
+      <label class="handbook-field"><span id="tf-course-label">Course</span><select id="tf-course" aria-labelledby="tf-course-label"></select></label>
+      <label class="handbook-field"><span id="tf-chapter-label">Chapter</span><select id="tf-chapter" aria-labelledby="tf-chapter-label"></select></label>
+      <label class="handbook-field"><span id="tf-lesson-label">Lesson</span><select id="tf-lesson" aria-labelledby="tf-lesson-label"></select></label>
+      <label class="handbook-field"><span id="tf-year-label">Exam year</span><select id="tf-year" aria-labelledby="tf-year-label"></select></label>
+    </div>
+    <p id="tf-status" class="status" role="status" aria-live="polite"></p>
+    <div id="tf-pages" class="planner-actions exam-pages" hidden>
+      <button type="button" id="tf-previous" class="planner-button">Previous page</button>
+      <span id="tf-page-label" aria-live="polite"></span>
+      <button type="button" id="tf-next" class="planner-button">Next page</button>
+    </div>
+    <ol id="tf-questions" class="tf-list"></ol>
+  </section>
+  <section data-exam-panel="ct" aria-label="CT question archive" hidden>
+    <div class="card">
+      <h3>Add or edit CT question</h3>
+      <p class="cgpa-hint">Store your own class test questions offline (up to 1,500 questions; marks in points up to 200; CT numbers 1 to 10). Supports inline $...$ and display $$...$$ LaTeX math, optional solution, and optional PNG/JPEG/WebP image attachment.</p>
+      <form id="ct-form" class="projects-stack-form">
+        <div class="form-row">
+          <label><span id="ct-sem-label">Level-term</span><select id="ct-sem" aria-labelledby="ct-sem-label" required></select></label>
+          <label><span id="ct-course-label">Course</span><select id="ct-course" aria-labelledby="ct-course-label" required></select></label>
+          <label><span>Year or session</span><input id="ct-year" type="text" maxlength="16" value="2024-25" placeholder="e.g. 2024-25" required></label>
+          <label><span>CT number</span><input id="ct-number" type="number" min="1" max="10" step="1" value="1" required></label>
+        </div>
+        <div class="form-row">
+          <label><span>Question number</span><input id="ct-qnum" type="text" maxlength="24" value="1(a)" placeholder="e.g. 1(a)" required></label>
+          <label><span>Marks</span><input id="ct-marks" type="number" min="0.5" max="200" step="any" value="10" required></label>
+          <label><span>Teacher (optional)</span><input id="ct-teacher" type="text" maxlength="80" placeholder="e.g. Dr. Rahman"></label>
+        </div>
+        <div class="form-row">
+          <label><span>Topic tag</span><input id="ct-topic" type="text" maxlength="80" value="General" placeholder="e.g. Thevenin Equivalent" required></label>
+          <label><span>Chapter tag (optional)</span><input id="ct-chapter" type="text" maxlength="80" placeholder="e.g. Ch 3: Network Theorems"></label>
+        </div>
+        <label><span>Question text (supports $...$ math)</span><textarea id="ct-question" rows="4" maxlength="4000" placeholder="e.g. Find the Thevenin voltage $V_{th}$ across terminals a-b for $R_1 = 4\ \Omega$." required></textarea></label>
+        <label><span>Solution (optional, supports $...$ math)</span><textarea id="ct-solution" rows="3" maxlength="6000" placeholder="e.g. Open-circuit divider gives $V_{th} = 8\text{ V}$." ></textarea></label>
+        <div class="form-row">
+          <label><span>Attach image (optional PNG, JPEG, or WebP)</span><input id="ct-image-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        </div>
+        <div id="ct-image-preview-wrap" class="ct-image-preview-wrap" hidden>
+          <img id="ct-image-preview" class="ct-image-thumb" alt="Attached CT question preview">
+          <button type="button" id="ct-image-clear" class="planner-button">Remove image</button>
+        </div>
+        <div class="planner-actions">
+          <button type="submit" id="ct-submit">Add CT question</button>
+          <button type="button" id="ct-form-cancel" class="planner-button" hidden>Cancel edit</button>
+        </div>
+      </form>
+      <p id="ct-feedback" class="cgpa-hint" role="status" aria-live="polite"></p>
+      <details class="planner-panel" id="ct-bulk-panel">
+        <summary>Bulk paste import (one question per block)</summary>
+        <p class="cgpa-hint">Separate blocks with a line containing <code>---</code> (up to 100 blocks, max 100,000 characters). Supported keys: <code>Course:</code>, <code>Term:</code>, <code>Year:</code>, <code>CT:</code>, <code>Teacher:</code>, <code>Q#:</code>, <code>Topic:</code>, <code>Chapter:</code>, <code>Marks:</code>, <code>Question:</code>, <code>Solution:</code>. Omitted metadata uses the fields selected above.</p>
+        <form id="ct-bulk-form" class="projects-stack-form">
+          <label><span>CT question blocks</span><textarea id="ct-bulk-text" class="engineering-code" rows="6" maxlength="100000" required placeholder="Q#: 1(a)&#10;Topic: Nodal Analysis&#10;Marks: 10&#10;Question: Find node voltage $V_a$.&#10;Solution: Apply KCL at node a.&#10;---&#10;Q#: 1(b)&#10;Topic: Superposition&#10;Marks: 5&#10;Question: State the superposition theorem."></textarea></label>
+          <button type="submit">Import question blocks</button>
+        </form>
+      </details>
+    </div>
+    <div class="card tf-controls">
+      <label class="handbook-field"><span id="ct-filter-course-label">Course</span><select id="ct-filter-course" aria-labelledby="ct-filter-course-label"></select></label>
+      <label class="handbook-field"><span id="ct-filter-year-label">Year</span><select id="ct-filter-year" aria-labelledby="ct-filter-year-label"></select></label>
+      <label class="handbook-field"><span id="ct-filter-ct-label">CT</span><select id="ct-filter-ct" aria-labelledby="ct-filter-ct-label"></select></label>
+      <label class="handbook-field"><span id="ct-filter-topic-label">Topic</span><select id="ct-filter-topic" aria-labelledby="ct-filter-topic-label"></select></label>
+      <label class="handbook-field"><span>Search</span><input id="ct-filter-search" type="search" maxlength="120" placeholder="Keyword, teacher, or chapter"></label>
+    </div>
+    <p id="ct-list-status" class="cgpa-hint" role="status" aria-live="polite"></p>
+    <ol id="ct-list" class="tf-list"></ol>
+  </section>
+  <section data-exam-panel="analytics" aria-label="Past question analytics" hidden>
+    <div class="card">
+      <h3>Past question analytics (CT + Term Final)</h3>
+      <p class="cgpa-hint">Model assumptions and units: questions are grouped by topic tag (CT) or handbook lesson/chapter (Term Final). Marks are in exam points (archive entries without printed marks contribute 0 marks). Lookback flags topics with no occurrence in [Reference Year - N + 1, Reference Year]. Formula: <code>Priority Score = Frequency x Total Marks x Recency Weight</code>, where <code>Recency Weight = 1 / (1 + 0.25 * (Reference Year - Last Asked Year))</code> (0.25 if undated).</p>
+      <form id="ct-an-form" class="projects-stack-form">
+        <div class="form-row">
+          <label><span id="ct-an-sem-label">Level-term</span><select id="ct-an-sem" aria-labelledby="ct-an-sem-label"></select></label>
+          <label><span id="ct-an-course-label">Course</span><select id="ct-an-course" aria-labelledby="ct-an-course-label"></select></label>
+          <label><span id="ct-an-source-label">Question source</span><select id="ct-an-source" aria-labelledby="ct-an-source-label">
+            <option value="all" selected>All (CT + Term Final)</option>
+            <option value="ct">CT archive only</option>
+            <option value="final">Term Final archive only</option>
+          </select></label>
+        </div>
+        <div class="form-row">
+          <label><span>Not asked in last N years (1 to 30)</span><input id="ct-an-nyears" type="number" min="1" max="30" step="1" value="3" required></label>
+          <label><span>Reference year (optional, 1990 to 2100)</span><input id="ct-an-refyear" type="number" min="1990" max="2100" step="1" placeholder="Auto (latest year)"></label>
+        </div>
+        <button type="submit">Compute analytics</button>
+      </form>
+      <div id="ct-an-summary" class="counts-row" aria-label="Analytics summary"></div>
+      <p id="ct-an-status" class="cgpa-hint" role="status" aria-live="polite"></p>
+      <div id="ct-an-results" class="engineering-result"></div>
+    </div>
+  </section>
+  <section data-exam-panel="sets" aria-label="Practice sets" hidden>
+    <ul id="exam-sets-list" class="card exam-lists"></ul>
+    <div id="exam-set-detail" class="card"></div>
+    <section id="exam-attempt" class="card" aria-label="Timed mock" hidden></section>
+  </section>
+  <section data-exam-panel="mistakes" aria-label="Mistake notebook" hidden>
+    <label class="handbook-field exam-mistake-filter"><span id="exam-mistake-filter-label">Review status</span><select id="exam-mistake-filter" aria-labelledby="exam-mistake-filter-label">
+      <option value="">All entries</option><option value="revisit">To revisit</option><option value="reviewed">Reviewed</option>
+    </select></label>
+    <ul id="exam-mistake-list" class="exam-lists"></ul>
+  </section>
+  <section data-exam-panel="revision" aria-label="Revision cards" hidden>
+    <div id="rev-tabs" class="planner-actions exam-tabs" role="group" aria-label="Revision mode">
+      <button type="button" class="planner-button" data-rev-tab="workspace" aria-pressed="true">Decks and review</button>
+      <button type="button" class="planner-button" data-rev-tab="formulas" aria-pressed="false">Formula sheet</button>
+    </div>
+    <p id="rev-feedback" class="cgpa-hint" role="status"></p>
+    <div id="rev-workspace" class="notebooks-layout">
+      <aside class="card notebooks-sidebar" aria-label="Flashcard decks">
+        <h3>Course decks</h3>
+        <label><span id="rev-filter-sem-label">Filter by term</span><select id="rev-filter-sem" aria-labelledby="rev-filter-sem-label"></select></label>
+        <label><span id="rev-filter-course-label">Filter by course</span><select id="rev-filter-course" aria-labelledby="rev-filter-course-label"></select></label>
+        <ul id="rev-deck-list" class="exam-lists"></ul>
+        <form id="rev-deck-form">
+          <h4>Add or edit deck</h4>
+          <label><span id="rev-deck-sem-label">Term</span><select id="rev-deck-sem" aria-labelledby="rev-deck-sem-label" required></select></label>
+          <label><span id="rev-deck-course-label">Course</span><select id="rev-deck-course" aria-labelledby="rev-deck-course-label" required></select></label>
+          <label><span>Deck name</span><input id="rev-deck-name" maxlength="80" placeholder="e.g. Synchronous Machines" required></label>
+          <div class="planner-actions">
+            <button type="submit" id="rev-deck-submit">Create deck</button>
+            <button type="button" id="rev-deck-cancel" class="planner-button" hidden>Cancel edit</button>
+          </div>
+        </form>
+      </aside>
+      <div class="notebooks-main">
+        <section class="card" id="rev-review-card" aria-labelledby="rev-review-heading">
+          <h3 id="rev-review-heading">Daily review queue</h3>
+          <p class="cgpa-hint">SM-2 spacing model: initial ease 2.50, minimum 1.30; intervals are in days (Again resets repetitions to 0 and re-queues in 10 min; Hard uses 1.2x previous interval; Good uses 1 day, 6 days, then round(prev * ease); Easy uses 1.3x). Assumes independent recall per card.</p>
+          <form id="rev-review-setup" class="planner-actions exam-timer-form">
+            <label><span id="rev-review-scope-label">Queue scope</span><select id="rev-review-scope" aria-labelledby="rev-review-scope-label">
+              <option value="all" selected>All decks</option>
+              <option value="deck">Selected deck</option>
+            </select></label>
+            <label><span>New cards per day (0 to 200)</span><input type="number" id="rev-new-limit" min="0" max="200" step="1" value="20" required></label>
+            <button type="submit">Start daily review</button>
+          </form>
+          <div id="rev-review-stage" hidden></div>
+        </section>
+        <p id="rev-deck-empty" class="card cgpa-hint">Create a deck or select one from the list to manage cards and track topic mastery.</p>
+        <section class="card" id="rev-deck-detail" aria-labelledby="rev-detail-title" hidden>
+          <h3 id="rev-detail-title"></h3>
+          <p id="rev-detail-meta" class="cgpa-hint"></p>
+          <h4>Topic mastery</h4>
+          <ul id="rev-mastery-list" class="exam-lists rev-mastery-list"></ul>
+          <form id="rev-card-form">
+            <h4>Add or edit flashcard</h4>
+            <div class="form-row">
+              <label><span>Topic</span><input id="rev-card-topic" maxlength="60" value="General" placeholder="e.g. Equivalent circuit"></label>
+              <label><span>Tags (comma separated)</span><input id="rev-card-tags" maxlength="120" placeholder="e.g. formula, derivation"></label>
+            </div>
+            <label class="lab-check"><input type="checkbox" id="rev-card-formula"> Tag as formula (include in formula sheet)</label>
+            <label><span>Front (prompt or quantity)</span><textarea id="rev-card-front" rows="2" maxlength="1500" placeholder="e.g. Synchronous speed (RPM) in terms of f and P" required></textarea></label>
+            <label><span>Back (answer or formula)</span><textarea id="rev-card-back" rows="3" maxlength="3000" placeholder="e.g. n_s = 120 * f / P (RPM)" required></textarea></label>
+            <div class="planner-actions">
+              <button type="submit" id="rev-card-submit">Add card</button>
+              <button type="button" id="rev-card-cancel" class="planner-button" hidden>Cancel edit</button>
+            </div>
+          </form>
+          <details class="planner-panel" id="rev-bulk-panel">
+            <summary>Bulk import (front | back)</summary>
+            <p class="cgpa-hint">Paste one card per line in the format <code>front | back</code> (up to 200 lines, max 50,000 characters). Duplicate fronts in this deck are skipped.</p>
+            <form id="rev-bulk-form">
+              <div class="form-row">
+                <label><span>Topic for imported cards</span><input id="rev-bulk-topic" maxlength="60" value="General" placeholder="e.g. Transformers"></label>
+                <label class="lab-check"><input type="checkbox" id="rev-bulk-formula"> Tag imported cards as formula</label>
+              </div>
+              <label><span>Cards (front | back per line)</span><textarea id="rev-bulk-text" class="engineering-code" rows="5" maxlength="50000" placeholder="V = I * R | Ohm's law for a linear resistor" required></textarea></label>
+              <button type="submit">Import cards</button>
+            </form>
+          </details>
+          <div class="rev-cards-header">
+            <h4>Cards in deck</h4>
+            <label><span>Search cards</span><input type="search" id="rev-card-search" maxlength="120" placeholder="Filter by front, back, topic, or tag"></label>
+          </div>
+          <ol id="rev-cards-list" class="tf-list"></ol>
+        </section>
+      </div>
+    </div>
+    <div id="rev-formula-view" hidden>
+      <div id="rev-formula-controls" class="card tf-controls">
+        <label class="handbook-field"><span id="rev-formula-sem-label">Term</span><select id="rev-formula-sem" aria-labelledby="rev-formula-sem-label"></select></label>
+        <label class="handbook-field"><span id="rev-formula-course-label">Course</span><select id="rev-formula-course" aria-labelledby="rev-formula-course-label"></select></label>
+        <label class="handbook-field"><span id="rev-formula-deck-label">Deck</span><select id="rev-formula-deck" aria-labelledby="rev-formula-deck-label"></select></label>
+        <div class="planner-actions">
+          <button type="button" id="rev-formula-print" class="planner-button">Print formula sheet</button>
+        </div>
+      </div>
+      <section id="rev-formula-sheet" class="card" aria-label="Formula sheet"></section>
+    </div>
+  </section>
 </section>
 
 <section id="view-study" class="view" aria-labelledby="study-heading">
@@ -1132,6 +2512,7 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
         <label><span>Course</span><select id="study-course"></select></label>
         <label class="study-root"><span>Course files folder (optional)</span><input type="text" id="study-root" maxlength="400" placeholder="A folder with your slides or books, if you have one"></label>
         <button type="button" id="study-root-save" class="planner-button">Save folder</button>
+        <button type="button" id="study-open-handbook" class="planner-button">Open handbook</button>
         <button type="button" id="study-map-toggle" class="planner-button" aria-expanded="false">Show map</button>
       </div>
       <p id="study-status" class="cgpa-hint" role="status" aria-live="polite"></p>
@@ -1186,25 +2567,579 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
   </dialog>
 </section>
 
+<section id="view-programming" class="view" aria-labelledby="programming-heading">
+  <h2 id="programming-heading" class="view-title">Programming</h2>
+  <div class="code-lab-tablist" role="tablist" aria-label="Programming labs">
+    <button id="num-tab" class="planner-button" type="button" role="tab" aria-controls="num-panel" aria-selected="true" data-code-tab="numeric">Numeric Lab</button>
+    <button id="cpp-tab" class="planner-button" type="button" role="tab" aria-controls="cpp-panel" aria-selected="false" tabindex="-1" data-code-tab="cpp">C/C++ Lab</button>
+  </div>
+  <div id="num-panel" class="code-lab-panel" role="tabpanel" aria-labelledby="num-tab">
+    <p class="code-lab-hint">MATLAB-style syntax. Run a script or enter a command below.</p>
+
+      <div class="code-lab-tools" aria-label="File controls">
+        <button class="planner-button" type="button" data-code-new>New</button>
+        <select data-code-saved aria-label="Open saved file"></select>
+        <button class="planner-button" type="button" data-code-save>Save</button>
+        <button class="planner-button" type="button" data-code-rename>Rename</button>
+        <button class="planner-button" type="button" data-code-delete>Delete</button>
+        <select data-code-examples aria-label="Examples"><option value="">Examples</option></select>
+      </div>
+    <div class="code-lab-tools">
+      <label class="code-lab-file">Import .m<input id="num-import" type="file" accept=".m,text/plain"></label>
+      <button id="num-export" class="planner-button" type="button">Export .m</button>
+      <span id="num-file-status" role="status"></span>
+    </div>
+    <div class="code-lab-grid">
+      <section class="code-lab-pane" aria-labelledby="num-editor-title">
+        <h3 id="num-editor-title">Script editor</h3>
+
+          <div class="code-lab-editor">
+            <pre id="num-lines" aria-hidden="true"></pre>
+            <textarea id="num-code" aria-label="Numeric Lab script" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+          </div>
+        <div class="code-lab-tools">
+          <button id="num-run" class="planner-button" type="button">Run script</button>
+          <button id="num-stop" class="planner-button" type="button" disabled>Stop</button>
+          <label>Limit (s) <input id="num-limit" type="number" min="1" max="60" value="10"></label>
+        </div>
+        <p class="code-lab-hint">Ctrl+Enter runs the script. Ctrl+Shift+Enter runs the selection. Stopping a run clears the workspace.</p>
+      </section>
+      <section class="code-lab-pane" aria-labelledby="num-console-title">
+        <h3 id="num-console-title">Command Window</h3>
+        <pre id="num-output" class="code-lab-output code-lab-console" role="log" tabindex="0" aria-label="Command output"></pre>
+        <label class="code-lab-prompt"><span aria-hidden="true">&gt;&gt;</span><input id="num-command" type="text" aria-label="Command" spellcheck="false" autocomplete="off" placeholder="Enter a command"></label>
+      </section>
+      <section class="code-lab-pane" aria-labelledby="num-workspace-title">
+        <div class="code-lab-pane-header"><h3 id="num-workspace-title">Workspace</h3><button id="num-clear" class="planner-button" type="button">Clear</button></div>
+        <div class="code-lab-scroll">
+          <table class="code-lab-vars">
+            <thead><tr><th scope="col">Name</th><th scope="col">Size</th><th scope="col">Class</th><th scope="col">Value</th></tr></thead>
+            <tbody id="num-vars"></tbody>
+          </table>
+        </div>
+        <pre id="num-value" class="code-lab-output" aria-label="Selected variable value" aria-live="polite"></pre>
+      </section>
+    </div>
+    <div class="code-lab-tools code-lab-run-status"><span id="num-status" role="status"></span><progress id="num-progress" aria-label="Loading Numeric Lab" hidden></progress></div>
+    <section class="code-lab-pane code-lab-figures" aria-labelledby="num-figures-title">
+      <div class="code-lab-pane-header"><h3 id="num-figures-title">Figures</h3><button id="num-png" class="planner-button" type="button" disabled>Export PNG</button></div>
+      <div id="num-figures" class="code-lab-tools"></div>
+      <p id="num-figure-empty" class="code-lab-hint">Plots appear here after running a script or command.</p>
+      <canvas id="num-canvas" role="img" hidden></canvas>
+    </section>
+  </div>
+  <div id="cpp-panel" class="code-lab-panel" role="tabpanel" aria-labelledby="cpp-tab" hidden>
+    <div id="cpp-desktop" class="code-lab-pane" hidden>
+      <p>C/C++ Lab runs on the website: <a id="cpp-website" href="https://workspace.bueteee.workers.dev" target="_blank" rel="noopener">https://workspace.bueteee.workers.dev</a></p>
+      <p id="cpp-desktop-status" role="status"></p>
+    </div>
+    <div id="cpp-web" hidden>
+      <p class="code-lab-hint">Clang compiles and runs single-file WASI programs in your browser. Threads and C++ exceptions are disabled.</p>
+
+      <div class="code-lab-tools" aria-label="File controls">
+        <button class="planner-button" type="button" data-code-new>New</button>
+        <select data-code-saved aria-label="Open saved file"></select>
+        <button class="planner-button" type="button" data-code-save>Save</button>
+        <button class="planner-button" type="button" data-code-rename>Rename</button>
+        <button class="planner-button" type="button" data-code-delete>Delete</button>
+        <select data-code-examples aria-label="Examples"><option value="">Examples</option></select>
+      </div>
+      <p id="cpp-file-status" role="status"></p>
+      <div class="code-lab-grid code-lab-cpp-grid">
+        <section class="code-lab-pane" aria-labelledby="cpp-filename">
+          <div class="code-lab-pane-header">
+            <h3 id="cpp-filename">main.c</h3>
+            <div class="code-lab-tools">
+              <label>Language <select id="cpp-lang"><option value="c">C</option><option value="cpp">C++</option></select></label>
+              <label>Standard <select id="cpp-standard"></select></label>
+              <label>Optimize <select id="cpp-opt"><option>O0</option><option>O2</option></select></label>
+              <label><input id="cpp-warnings" type="checkbox" checked> -Wall</label>
+            </div>
+          </div>
+
+          <div class="code-lab-editor">
+            <pre id="cpp-lines" aria-hidden="true"></pre>
+            <textarea id="cpp-code" aria-label="C or C++ source" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+          </div>
+          <div class="code-lab-tools">
+            <button id="cpp-run" class="planner-button" type="button">Compile &amp; Run</button>
+            <button id="cpp-compile" class="planner-button" type="button">Compile</button>
+            <button id="cpp-stop" class="planner-button" type="button" disabled>Stop</button>
+            <label>Run limit (s) <input id="cpp-limit" type="number" min="1" max="30" value="5"></label>
+          </div>
+        </section>
+        <section class="code-lab-pane" aria-labelledby="cpp-output-title">
+          <label for="cpp-stdin">Program input (stdin)</label>
+          <textarea id="cpp-stdin" aria-describedby="cpp-stdin-hint" rows="3" spellcheck="false"></textarea>
+          <p id="cpp-stdin-hint" class="code-lab-hint">Enter all input before running. The program reads it from stdin, then receives end of file.</p>
+          <h3 id="cpp-output-title">Program output</h3>
+          <pre id="cpp-output" class="code-lab-output code-lab-console" role="log" tabindex="0" aria-label="Program output"></pre>
+        </section>
+      </div>
+      <div class="code-lab-tools code-lab-run-status"><span id="cpp-status" role="status"></span><progress id="cpp-progress" aria-label="Loading Clang" hidden></progress></div>
+      <section class="code-lab-pane" aria-labelledby="cpp-diagnostics-title">
+        <h3 id="cpp-diagnostics-title">Compiler diagnostics</h3>
+        <div id="cpp-diagnostics" class="code-lab-output code-lab-diagnostics" aria-live="polite"></div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<section id="view-notebooks" class="view" aria-labelledby="notebooks-heading">
+  <h2 id="notebooks-heading" class="view-title">Notebooks</h2>
+  <div class="notebooks-layout">
+    <aside class="card notebooks-sidebar" aria-label="Notebook pages">
+      <button type="button" id="notebooks-new">New page</button>
+      <label><span id="notebooks-filter-term-label">Filter by term</span><select id="notebooks-filter-term" aria-labelledby="notebooks-filter-term-label"></select></label>
+      <label><span id="notebooks-filter-course-label">Filter by course</span><select id="notebooks-filter-course" aria-labelledby="notebooks-filter-course-label"></select></label>
+      <label><span>Search pages</span><input type="search" id="notebooks-search" maxlength="120"></label>
+      <ul id="notebooks-list"></ul>
+    </aside>
+    <div class="notebooks-main">
+      <p id="notebooks-status" class="cgpa-hint" role="status"></p>
+      <p id="notebooks-empty" class="card cgpa-hint">Create a page or open one from the list.</p>
+      <form id="notebooks-editor" class="card" hidden>
+        <label><span>Page title</span><input id="notebooks-title" maxlength="120" required></label>
+        <div class="form-row notebooks-fields">
+          <label><span id="notebooks-note-term-label">Page term</span><select id="notebooks-note-term" aria-labelledby="notebooks-note-term-label"></select></label>
+          <label><span id="notebooks-note-course-label">Page course</span><select id="notebooks-note-course" aria-labelledby="notebooks-note-course-label"></select></label>
+        </div>
+        <div id="notebooks-source" class="planner-actions" hidden></div>
+        <div class="planner-actions notebooks-toolbar" role="group" aria-label="Insert formatting">
+          <button type="button" class="planner-button" data-notebook-insert="heading">Insert heading</button>
+          <button type="button" class="planner-button" data-notebook-insert="equation">Insert equation</button>
+          <button type="button" class="planner-button" data-notebook-insert="list">Insert list</button>
+          <button type="button" class="planner-button" data-notebook-insert="calc">Insert calculation</button>
+          <button type="button" class="planner-button" data-notebook-insert="plot">Insert graph</button>
+          <button type="button" class="planner-button" data-notebook-insert="circuit">Insert DC circuit</button>
+        </div>
+        <div class="notebooks-writing">
+          <label><span>Page Markdown</span><textarea id="notebooks-body" rows="14" maxlength="16000" spellcheck="false"></textarea></label>
+          <section aria-labelledby="notebooks-preview-heading" class="notebooks-preview-pane">
+            <h3 id="notebooks-preview-heading">Preview</h3>
+            <div id="notebooks-preview"></div>
+          </section>
+        </div>
+        <details class="notebooks-sketch" id="notebooks-sketch">
+          <summary>Handwritten sketch</summary>
+          <div class="notebooks-ink" id="notebooks-sketch-pad"></div>
+          <p id="notebooks-sketch-status" class="cgpa-hint" role="status"></p>
+        </details>
+        <div class="notebooks-relations">
+          <section aria-labelledby="notebooks-linked-heading">
+            <h3 id="notebooks-linked-heading">Linked pages</h3>
+            <div class="planner-actions">
+              <select id="notebooks-link-select" aria-label="Page to link"></select>
+              <button type="button" id="notebooks-link-add" class="planner-button">Add link</button>
+            </div>
+            <ul id="notebooks-links"></ul>
+          </section>
+          <section aria-labelledby="notebooks-backlinks-heading">
+            <h3 id="notebooks-backlinks-heading">Pages that link here</h3>
+            <ul id="notebooks-backlinks"></ul>
+          </section>
+        </div>
+        <details class="notebooks-history" id="notebooks-history" hidden>
+          <summary>Version history</summary>
+          <p id="notebooks-history-empty" class="cgpa-hint">Earlier saves appear here after you edit and save this page again.</p>
+          <div class="planner-actions">
+            <label><span>Saved version</span><select id="notebooks-version-select"></select></label>
+            <button type="button" id="notebooks-version-restore" class="planner-button">Restore version</button>
+          </div>
+          <div id="notebooks-version-preview"></div>
+          <div class="notebooks-ink" id="notebooks-version-ink" hidden></div>
+        </details>
+        <div class="planner-actions notebooks-footer">
+          <button type="submit">Save page</button>
+          <button type="button" class="planner-button" id="notebooks-export">Export Markdown</button>
+          <button type="button" class="planner-button" id="notebooks-delete" hidden>Delete page</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Projects is hidden for now (user request 2026-12-15); projects.js stays loaded so stored data and backups are kept. -->
+<section id="view-projects" class="view" hidden data-retired aria-labelledby="projects-heading">
+  <h2 id="projects-heading" class="view-title">Projects</h2>
+  <div class="notebooks-layout projects-layout">
+    <aside class="card notebooks-sidebar" aria-label="Projects list">
+      <button type="button" id="projects-new">New project</button>
+      <label><span id="projects-filter-term-label">Filter by term</span><select id="projects-filter-term" aria-labelledby="projects-filter-term-label"></select></label>
+      <label><span>Search projects</span><input type="search" id="projects-search" maxlength="120" placeholder="e.g. Buck converter"></label>
+      <ul id="projects-list"></ul>
+    </aside>
+    <div class="notebooks-main">
+      <p id="projects-status" class="cgpa-hint" role="status"></p>
+      <div id="projects-empty" class="card">
+        <p class="cgpa-hint">Create a project or choose one from the list to manage tasks, milestones, requirements, budget, and bill of materials.</p>
+      </div>
+      <div id="projects-workspace" hidden>
+        <form id="projects-meta-form" class="card">
+          <h3>Project details</h3>
+          <p class="cgpa-hint">Store project scope, optional term and course link, and team members as plain text.</p>
+          <label><span>Project title</span><input id="projects-title" type="text" maxlength="120" value="5V Buck Converter" required></label>
+          <div class="form-row notebooks-fields">
+            <label><span id="projects-term-label">Term (optional)</span><select id="projects-term" aria-labelledby="projects-term-label"></select></label>
+            <label><span id="projects-course-label">Course (optional)</span><select id="projects-course" aria-labelledby="projects-course-label"></select></label>
+          </div>
+          <label><span>Description</span><textarea id="projects-description" rows="3" maxlength="4000">Design and test a 12V to 5V 2A synchronous buck converter prototype.</textarea></label>
+          <label><span>Team members (plain text)</span><input id="projects-members" type="text" maxlength="1000" value="Member 1, Member 2"></label>
+          <div class="planner-actions notebooks-footer">
+            <button type="submit">Save project</button>
+            <button type="button" class="planner-button" id="projects-export-md">Export Markdown</button>
+            <button type="button" class="planner-button" id="projects-export-csv">Export BOM CSV</button>
+            <button type="button" class="planner-button" id="projects-delete" hidden>Delete project</button>
+          </div>
+        </form>
+
+        <div id="projects-subpanels">
+          <section id="projects-board-section" class="card" aria-labelledby="projects-board-heading">
+            <h3 id="projects-board-heading">Task board</h3>
+            <p class="cgpa-hint">Move tasks across To do, Doing, and Done using buttons or Left and Right arrow keys when a task card is focused (Up and Down reorder).</p>
+            <form id="projects-task-form" class="planner-actions projects-inline-form">
+              <label><span>Task title</span><input id="projects-task-title" type="text" maxlength="200" value="Simulate converter schematic" required></label>
+              <label><span id="projects-task-status-label">Column</span><select id="projects-task-status" aria-labelledby="projects-task-status-label">
+                <option value="todo" selected>To do</option>
+                <option value="doing">Doing</option>
+                <option value="done">Done</option>
+              </select></label>
+              <button type="submit">Add task</button>
+            </form>
+            <div id="projects-board" class="projects-board"></div>
+          </section>
+
+          <div class="projects-two-col">
+            <section id="projects-milestones-section" class="card" aria-labelledby="projects-milestones-heading">
+              <h3 id="projects-milestones-heading">Milestones</h3>
+              <p class="cgpa-hint">Track target dates in YYYY-MM-DD format.</p>
+              <form id="projects-milestone-form" class="projects-stack-form">
+                <div class="form-row">
+                  <label><span>Milestone</span><input id="projects-milestone-title" type="text" maxlength="200" value="PCB layout freeze" required></label>
+                  <label><span>Target date</span><input id="projects-milestone-date" type="date" value="2026-12-31" required></label>
+                </div>
+                <button type="submit">Add milestone</button>
+              </form>
+              <ul id="projects-milestones-list" class="planner-list"></ul>
+            </section>
+
+            <section id="projects-requirements-section" class="card" aria-labelledby="projects-requirements-heading">
+              <h3 id="projects-requirements-heading">Requirements checklist</h3>
+              <p class="cgpa-hint" id="projects-req-summary">0 of 0 requirements met.</p>
+              <form id="projects-req-form" class="planner-actions projects-inline-form">
+                <label><span>Requirement</span><input id="projects-req-text" type="text" maxlength="200" value="Output ripple below 50 mV peak-to-peak" required></label>
+                <button type="submit">Add requirement</button>
+              </form>
+              <ul id="projects-req-list" class="planner-list"></ul>
+            </section>
+          </div>
+
+          <section id="projects-budget-section" class="card" aria-labelledby="projects-budget-heading">
+            <h3 id="projects-budget-heading">Budget (BDT)</h3>
+            <p class="cgpa-hint">Amounts are in Bangladeshi Taka (BDT, zero or positive). Total sums all listed budget lines.</p>
+            <form id="projects-budget-form" class="planner-actions projects-inline-form">
+              <label><span>Expense item</span><input id="projects-budget-label" type="text" maxlength="200" value="2-layer PCB fabrication" required></label>
+              <label><span>Amount (BDT)</span><input id="projects-budget-amount" type="number" step="0.01" min="0" value="850" required></label>
+              <button type="submit">Add budget line</button>
+            </form>
+            <ul id="projects-budget-list" class="planner-list"></ul>
+            <p id="projects-budget-total" class="totals"></p>
+          </section>
+
+          <section id="projects-bom-section" class="card" aria-labelledby="projects-bom-heading">
+            <h3 id="projects-bom-heading">Bill of materials</h3>
+            <p class="cgpa-hint">Unit prices are in BDT. Shortages compare each BOM part against your Personal Component Inventory by name, value, and package. Datasheet URLs allow http or https only.</p>
+            <form id="projects-bom-form" class="projects-stack-form">
+              <div class="form-row">
+                <label><span>Component name</span><input id="projects-bom-name" type="text" maxlength="120" value="Resistor" required></label>
+                <label><span>Value</span><input id="projects-bom-value" type="text" maxlength="60" value="10k"></label>
+                <label><span>Package</span><input id="projects-bom-package" type="text" maxlength="60" value="0805"></label>
+              </div>
+              <div class="form-row">
+                <label><span>Quantity needed</span><input id="projects-bom-qty" type="number" step="any" min="0.000001" value="10" required></label>
+                <label><span>Unit price (BDT)</span><input id="projects-bom-price" type="number" step="0.01" min="0" value="2" required></label>
+                <label><span>Datasheet URL (http/https, optional)</span><input id="projects-bom-url" type="url" maxlength="500" value="https://example.com/resistor-0805.pdf"></label>
+              </div>
+              <button type="submit">Add BOM part</button>
+            </form>
+            <p id="projects-bom-summary" class="totals"></p>
+            <div id="projects-bom-table" class="engineering-table"></div>
+          </section>
+        </div>
+      </div>
+
+      <section id="projects-inventory-section" class="card" aria-labelledby="projects-inventory-heading">
+        <h3 id="projects-inventory-heading">Personal component inventory</h3>
+        <p class="cgpa-hint">Track parts you own (quantity zero or more, unit price in BDT, datasheet URLs http or https only). Project BOMs check shortages against this stock.</p>
+        <form id="projects-inv-form" class="projects-stack-form">
+          <div class="form-row">
+            <label><span>Component name</span><input id="projects-inv-name" type="text" maxlength="120" value="Resistor" required></label>
+            <label><span>Value</span><input id="projects-inv-value" type="text" maxlength="60" value="10k"></label>
+            <label><span>Package</span><input id="projects-inv-package" type="text" maxlength="60" value="0805"></label>
+          </div>
+          <div class="form-row">
+            <label><span>Quantity in stock</span><input id="projects-inv-qty" type="number" step="any" min="0" value="6" required></label>
+            <label><span>Unit price (BDT)</span><input id="projects-inv-price" type="number" step="0.01" min="0" value="2" required></label>
+            <label><span>Datasheet URL (http/https, optional)</span><input id="projects-inv-url" type="url" maxlength="500" value="https://example.com/resistor-0805.pdf"></label>
+          </div>
+          <button type="submit">Add to inventory</button>
+        </form>
+        <div id="projects-inv-table" class="engineering-table"></div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- Career and Research is hidden for now (user request 2026-12-15); career-research.js stays loaded so stored data and backups are kept. -->
+<section id="view-career-research" class="view" hidden data-retired aria-labelledby="cr-heading">
+  <h2 id="cr-heading" class="view-title">Career and Research</h2>
+  <div id="cr-tabs" class="planner-actions exam-tabs" role="group" aria-label="Career and Research sections">
+    <button type="button" class="planner-button" data-cr-tab="career" aria-pressed="true">Career</button>
+    <button type="button" class="planner-button" data-cr-tab="research" aria-pressed="false">Research</button>
+  </div>
+  <p id="cr-status" class="cgpa-hint" role="status" aria-live="polite"></p>
+
+  <div data-cr-panel="career">
+    <div class="projects-two-col">
+      <section class="card" aria-labelledby="cr-skills-heading">
+        <h3 id="cr-skills-heading">Skills tracker</h3>
+        <p class="cgpa-hint">Proficiency scale: 1 = Beginner, 2 = Basic, 3 = Intermediate, 4 = Advanced, 5 = Proficient. Mean level and percent of the 5-point scale assume equal weighting across listed skills.</p>
+        <form id="cr-skill-form" class="projects-stack-form">
+          <div class="form-row">
+            <label><span>Skill name</span><input id="cr-skill-name" type="text" maxlength="80" value="MATLAB / Simulink" required></label>
+            <label><span>Category (optional)</span><input id="cr-skill-category" type="text" maxlength="60" value="Simulation"></label>
+            <label><span>Level (1 to 5)</span><input id="cr-skill-level" type="number" min="1" max="5" step="1" value="4" required></label>
+          </div>
+          <label><span>Evidence (course, lab, or project)</span><input id="cr-skill-evidence" type="text" maxlength="400" value="EEE 212 Numerical Technique Lab control models"></label>
+          <div class="planner-actions">
+            <button type="submit" id="cr-skill-submit">Add skill</button>
+            <button type="button" id="cr-skill-cancel" class="planner-button" hidden>Cancel edit</button>
+          </div>
+        </form>
+        <p id="cr-skill-summary" class="totals"></p>
+        <ul id="cr-skills-list" class="planner-list cr-list"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="cr-apps-heading">
+        <h3 id="cr-apps-heading">Application tracker</h3>
+        <p class="cgpa-hint">Track internships, scholarships, competitions, higher study, and certifications. Days remaining uses exact UTC calendar days from today. Links allow http or https only.</p>
+        <form id="cr-app-form" class="projects-stack-form">
+          <div class="form-row">
+            <label><span>Title / Opportunity</span><input id="cr-app-title" type="text" maxlength="140" value="Power Electronics Summer Intern" required></label>
+            <label><span>Organization (optional)</span><input id="cr-app-org" type="text" maxlength="120" value="Example Energy Lab"></label>
+          </div>
+          <div class="form-row">
+            <label><span id="cr-app-type-label">Type</span><select id="cr-app-type" aria-labelledby="cr-app-type-label" required>
+              <option value="internship" selected>Internship</option>
+              <option value="scholarship">Scholarship</option>
+              <option value="competition">Competition</option>
+              <option value="higher study">Higher study</option>
+              <option value="certification">Certification</option>
+            </select></label>
+            <label><span>Deadline (YYYY-MM-DD, optional)</span><input id="cr-app-deadline" type="date" value="2026-12-31"></label>
+            <label><span id="cr-app-status-label">Status</span><select id="cr-app-status" aria-labelledby="cr-app-status-label" required>
+              <option value="planned" selected>Planned</option>
+              <option value="applied">Applied</option>
+              <option value="interview">Interview</option>
+              <option value="accepted">Accepted</option>
+              <option value="rejected">Rejected</option>
+            </select></label>
+          </div>
+          <label><span>Link (http/https, optional)</span><input id="cr-app-link" type="url" maxlength="500" value="https://example.com/internship"></label>
+          <label><span>Notes</span><textarea id="cr-app-notes" rows="2" maxlength="2000">Prepare buck converter portfolio and transcript.</textarea></label>
+          <div class="planner-actions">
+            <button type="submit" id="cr-app-submit">Save application</button>
+            <button type="button" id="cr-app-cancel" class="planner-button" hidden>Cancel edit</button>
+          </div>
+        </form>
+        <div class="form-row cr-filters">
+          <label><span>Search applications</span><input id="cr-app-search" type="search" maxlength="120" value="" placeholder="Search title, org, notes"></label>
+          <label><span id="cr-app-filter-type-label">Filter by type</span><select id="cr-app-filter-type" aria-labelledby="cr-app-filter-type-label">
+            <option value="" selected>All types</option>
+            <option value="internship">Internship</option>
+            <option value="scholarship">Scholarship</option>
+            <option value="competition">Competition</option>
+            <option value="higher study">Higher study</option>
+            <option value="certification">Certification</option>
+          </select></label>
+          <label><span id="cr-app-filter-status-label">Filter by status</span><select id="cr-app-filter-status" aria-labelledby="cr-app-filter-status-label">
+            <option value="" selected>All statuses</option>
+            <option value="planned">Planned</option>
+            <option value="applied">Applied</option>
+            <option value="interview">Interview</option>
+            <option value="accepted">Accepted</option>
+            <option value="rejected">Rejected</option>
+          </select></label>
+        </div>
+        <p id="cr-app-summary" class="totals"></p>
+        <ul id="cr-apps-list" class="planner-list cr-list"></ul>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="cr-cv-heading">
+      <h3 id="cr-cv-heading">Markdown CV builder</h3>
+      <p class="cgpa-hint">Only fields you type (plus your saved skills, and optionally saved papers) are included in the exported Markdown CV. Blank fields are omitted.</p>
+      <form id="cr-cv-form" class="projects-stack-form">
+        <div class="form-row">
+          <label><span>Full name</span><input id="cr-cv-name" type="text" maxlength="160" value="" placeholder="e.g. Md. Rafi Ahmed"></label>
+          <label><span>Headline</span><input id="cr-cv-headline" type="text" maxlength="160" value="" placeholder="e.g. Undergraduate Researcher in Power Electronics"></label>
+        </div>
+        <div class="form-row">
+          <label><span>Email</span><input id="cr-cv-email" type="text" maxlength="160" value="" placeholder="e.g. student@eee.buet.ac.bd"></label>
+          <label><span>Phone</span><input id="cr-cv-phone" type="text" maxlength="160" value="" placeholder="e.g. +880 1XXX-XXXXXX"></label>
+          <label><span>Location</span><input id="cr-cv-location" type="text" maxlength="160" value="" placeholder="e.g. Dhaka, Bangladesh"></label>
+        </div>
+        <label><span>Links (GitHub, LinkedIn, ORCID)</span><input id="cr-cv-links" type="text" maxlength="4000" value="" placeholder="e.g. https://github.com/username"></label>
+        <label><span>Summary</span><textarea id="cr-cv-summary" rows="2" maxlength="4000" placeholder="e.g. Brief academic and technical focus"></textarea></label>
+        <div class="form-row">
+          <label><span>Education</span><textarea id="cr-cv-education" rows="3" maxlength="4000" placeholder="e.g. B.Sc. in EEE, BUET (Expected 2028)"></textarea></label>
+          <label><span>Experience</span><textarea id="cr-cv-experience" rows="3" maxlength="4000" placeholder="e.g. Research Assistant, Power Lab (2026)"></textarea></label>
+        </div>
+        <div class="form-row">
+          <label><span>Projects</span><textarea id="cr-cv-projects" rows="3" maxlength="4000" placeholder="e.g. 5V 2A Synchronous Buck Converter"></textarea></label>
+          <label><span>Awards and honors</span><textarea id="cr-cv-awards" rows="3" maxlength="4000" placeholder="e.g. Dean's List Award"></textarea></label>
+        </div>
+        <label><span>Additional publications text</span><textarea id="cr-cv-publications" rows="2" maxlength="4000" placeholder="e.g. Any publications not in the Research tab"></textarea></label>
+        <div class="planner-actions">
+          <label class="lab-check"><input type="checkbox" id="cr-cv-include-skills" checked> Include saved skills</label>
+          <label class="lab-check"><input type="checkbox" id="cr-cv-include-papers"> Include saved research papers (IEEE format)</label>
+        </div>
+        <div class="planner-actions">
+          <button type="submit">Save CV fields</button>
+          <button type="button" id="cr-cv-export" class="planner-button">Export Markdown CV</button>
+          <button type="button" id="cr-cv-copy" class="planner-button">Copy Markdown CV</button>
+        </div>
+      </form>
+      <textarea id="cr-cv-preview" class="engineering-code" rows="8" aria-label="Markdown CV preview" readonly hidden></textarea>
+    </section>
+  </div>
+
+  <div data-cr-panel="research" hidden>
+    <div class="projects-two-col">
+      <section class="card" aria-labelledby="cr-bib-heading">
+        <h3 id="cr-bib-heading">BibTeX import</h3>
+        <p class="cgpa-hint">Paste up to 100 BibTeX entries (max 100,000 characters; library limit 500 papers). Supports nested braces, quoted values, and @string macros. Duplicate cite keys or titles are skipped; URLs allow http or https only.</p>
+        <form id="cr-bib-form" class="projects-stack-form">
+          <label><span>BibTeX source</span><textarea id="cr-bib-input" class="engineering-code" rows="8" maxlength="100000" required spellcheck="false">@article{mohan2024dab,
+  author = {Mohan, Ned and Rashid, Muhammad H.},
+  title = {{Dual Active Bridge} Converters for {DC} Microgrids},
+  journal = {IEEE Trans. Power Electron.},
+  year = {2024},
+  volume = {39},
+  number = {4},
+  pages = {4100--4112},
+  doi = {10.1109/TPEL.2024.1001},
+  url = {https://ieeexplore.ieee.org/document/1001},
+  keywords = {microgrid, dab, power-electronics}
+}</textarea></label>
+          <div class="form-row">
+            <label><span>Default tags (comma separated, optional)</span><input id="cr-bib-tags" type="text" maxlength="200" value="power-electronics"></label>
+            <label><span id="cr-bib-status-label">Initial read status</span><select id="cr-bib-status" aria-labelledby="cr-bib-status-label">
+              <option value="to-read" selected>To read</option>
+              <option value="reading">Reading</option>
+              <option value="read">Read</option>
+            </select></label>
+          </div>
+          <button type="submit">Import BibTeX</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="cr-paper-heading">
+        <h3 id="cr-paper-heading">Add or edit paper manually</h3>
+        <p class="cgpa-hint">Enter paper metadata for IEEE citation formatting, BibTeX export, and literature review notes. Publication year accepts 1800 to 2100.</p>
+        <form id="cr-paper-form" class="projects-stack-form">
+          <label><span>Paper title</span><input id="cr-paper-title" type="text" maxlength="300" value="A Review of Bidirectional DC-DC Converters for Microgrids" required></label>
+          <div class="form-row">
+            <label><span>Authors (separate with "and")</span><input id="cr-paper-authors" type="text" maxlength="500" value="A. Rahman and S. Hasan"></label>
+            <label><span id="cr-paper-type-label">Entry type</span><select id="cr-paper-type" aria-labelledby="cr-paper-type-label">
+              <option value="article" selected>Article</option>
+              <option value="inproceedings">Conference / Inproceedings</option>
+              <option value="book">Book</option>
+              <option value="incollection">Book chapter / Incollection</option>
+              <option value="techreport">Technical report</option>
+              <option value="phdthesis">PhD thesis</option>
+              <option value="mastersthesis">Master's thesis</option>
+              <option value="misc">Misc / Preprint</option>
+            </select></label>
+          </div>
+          <div class="form-row">
+            <label><span>Journal / Conference / Publisher</span><input id="cr-paper-venue" type="text" maxlength="200" value="IEEE Transactions on Power Electronics"></label>
+            <label><span>Year</span><input id="cr-paper-year" type="text" maxlength="4" value="2025"></label>
+            <label><span>Cite key (optional)</span><input id="cr-paper-key" type="text" maxlength="80" value="rahman2025bidirectional"></label>
+          </div>
+          <div class="form-row">
+            <label><span>Volume</span><input id="cr-paper-volume" type="text" maxlength="60" value="40"></label>
+            <label><span>Issue / Number</span><input id="cr-paper-issue" type="text" maxlength="60" value="3"></label>
+            <label><span>Pages</span><input id="cr-paper-pages" type="text" maxlength="60" value="1120-1135"></label>
+          </div>
+          <div class="form-row">
+            <label><span>DOI (optional)</span><input id="cr-paper-doi" type="text" maxlength="160" value="10.1109/TPEL.2025.00001"></label>
+            <label><span>URL (http/https, optional)</span><input id="cr-paper-url" type="url" maxlength="500" value="https://ieeexplore.ieee.org"></label>
+          </div>
+          <div class="form-row">
+            <label><span>Tags (comma separated)</span><input id="cr-paper-tags" type="text" maxlength="200" value="microgrid, dc-dc"></label>
+            <label><span id="cr-paper-status-label">Read status</span><select id="cr-paper-status" aria-labelledby="cr-paper-status-label">
+              <option value="to-read" selected>To read</option>
+              <option value="reading">Reading</option>
+              <option value="read">Read</option>
+            </select></label>
+          </div>
+          <label><span>Review notes</span><textarea id="cr-paper-notes" rows="2" maxlength="4000">Compares efficiency and zero-voltage switching across dual active bridge topologies.</textarea></label>
+          <div class="planner-actions">
+            <button type="submit" id="cr-paper-submit">Save paper</button>
+            <button type="button" id="cr-paper-cancel" class="planner-button" hidden>Cancel edit</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="cr-library-heading">
+      <h3 id="cr-library-heading">Paper library and exports</h3>
+      <p class="cgpa-hint">Reading completion percent equals (read papers / total papers) x 100. Exports reflect the active search and filter.</p>
+      <div class="form-row cr-filters">
+        <label><span>Search papers</span><input id="cr-paper-search" type="search" maxlength="120" value="" placeholder="Search title, author, venue, key, notes"></label>
+        <label><span id="cr-paper-filter-tag-label">Filter by tag</span><select id="cr-paper-filter-tag" aria-labelledby="cr-paper-filter-tag-label">
+          <option value="" selected>All tags</option>
+        </select></label>
+        <label><span id="cr-paper-filter-status-label">Filter by status</span><select id="cr-paper-filter-status" aria-labelledby="cr-paper-filter-status-label">
+          <option value="" selected>All statuses</option>
+          <option value="to-read">To read</option>
+          <option value="reading">Reading</option>
+          <option value="read">Read</option>
+        </select></label>
+      </div>
+      <div class="planner-actions">
+        <button type="button" id="cr-export-bib" class="planner-button">Export BibTeX</button>
+        <button type="button" id="cr-export-lit-md" class="planner-button">Export literature review (Markdown)</button>
+      </div>
+      <p id="cr-research-summary" class="totals"></p>
+      <textarea id="cr-research-preview" class="engineering-code" rows="7" aria-label="Research export preview" readonly hidden></textarea>
+      <ul id="cr-papers-list" class="planner-list cr-list"></ul>
+    </section>
+  </div>
+</section>
+
 <section id="view-assistant" class="view" aria-labelledby="assistant-heading">
   <div class="card assistant-panel">
     <div class="assistant-toolbar">
       <h2 id="assistant-heading">Assistant</h2>
       <button type="button" id="assistant-clear" class="planner-button" disabled>New chat</button>
     </div>
-    <div class="assistant-connections desktop-only">
+    <div class="assistant-connections">
       <label class="handbook-field"><span>Mode</span>
         <select id="assistant-provider">
           <option value="offline" selected>Offline commands</option>
-          <option value="local">Local Qwen (Ollama)</option>
+          <option value="local" id="assistant-local-mode">Local Qwen (Ollama)</option>
+          <option value="study-gemini" id="assistant-study-mode" disabled hidden>Gemini (Study tutor)</option>
         </select>
       </label>
-      <button type="button" id="assistant-settings" class="planner-button">Set up local AI</button>
+      <button type="button" id="assistant-settings" class="planner-button desktop-only">Set up local AI</button>
+      <button type="button" id="assistant-study-settings" class="planner-button" hidden>Study tutor settings</button>
     </div>
     <div id="assistant-status" class="assistant-status" role="status"></div>
     <p id="assistant-disclosure" class="assistant-disclosure"></p>
     <div id="assistant-options" class="assistant-options">
-      <label><input type="checkbox" id="assistant-context" checked> Include schedule, deadlines, and study plans</label>
+      <label><input type="checkbox" id="assistant-context" checked> Include schedule and deadlines</label>
     </div>
     <div id="assistant-examples" class="planner-actions"></div>
     <div id="assistant-transcript" role="log" aria-label="Chat messages" tabindex="0" hidden></div>
@@ -1213,11 +3148,57 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
       <textarea id="assistant-prompt" rows="3" maxlength="1800" required placeholder="Ask about your coursework or planner"></textarea>
       <div class="planner-actions">
         <button type="submit" id="assistant-send" disabled>Send</button>
+        <button type="button" id="assistant-ask-gemini" class="planner-button" hidden>Ask Gemini</button>
         <button type="button" id="assistant-undo" class="planner-button" hidden>Undo last change</button>
         <output id="assistant-feedback" aria-live="polite"></output>
       </div>
     </form>
   </div>
+  <details class="card study-ai-card" id="study-ai-card">
+    <summary>Study AI</summary>
+    <p class="cgpa-hint">These tools use your configured Study tutor. Your request and any selected page text or image go to that provider.</p>
+    <button type="button" id="study-ai-settings" class="planner-button">Tutor settings</button>
+    <form id="study-ai-form">
+      <fieldset>
+        <legend class="study-ai-legend">Study request</legend>
+        <label><span id="study-ai-mode-label">Study tool</span><select id="study-ai-mode" aria-labelledby="study-ai-mode-label">
+          <option value="textbook">Textbook Q&amp;A</option>
+          <option value="equation">Equation recognition</option>
+          <option value="verify">Solution verification</option>
+          <option value="practice">Practice question generator</option>
+        </select></label>
+        <label><span id="study-ai-request-label">Question about these pages</span><textarea id="study-ai-request" rows="3" maxlength="2500" required></textarea></label>
+        <div data-study-ai-mode="textbook">
+          <label><span>Textbook PDF</span><input id="study-ai-pdf" type="file" accept=".pdf,application/pdf"></label>
+          <p id="study-ai-selected-file" class="cgpa-hint"></p>
+          <div class="form-row">
+            <label><span>First PDF page</span><input type="number" id="study-ai-from" min="1" step="1" value="1" required></label>
+            <label><span>Last PDF page (optional)</span><input type="number" id="study-ai-to" min="1" step="1"></label>
+          </div>
+          <p class="cgpa-hint">Use the PDF viewer’s page numbers. Select up to four pages with searchable text.</p>
+        </div>
+        <div data-study-ai-mode="equation" hidden>
+          <label><span>Equation image</span><input type="file" id="study-ai-image" accept="image/png,image/jpeg" required disabled></label>
+          <p class="cgpa-hint">Use a vision-capable tutor for PNG or JPEG images.</p>
+        </div>
+        <div data-study-ai-mode="verify" hidden>
+          <label><span>Your solution</span><textarea id="study-ai-solution" rows="5" maxlength="6000" required disabled></textarea></label>
+        </div>
+        <div data-study-ai-mode="practice" hidden>
+          <div class="form-row">
+            <label><span>Question count</span><input id="study-ai-count" type="number" min="1" max="5" value="3" required disabled></label>
+            <label><span id="study-ai-difficulty-label">Difficulty</span><select id="study-ai-difficulty" aria-labelledby="study-ai-difficulty-label" disabled>
+              <option>Introductory</option><option selected>Intermediate</option><option>Advanced</option>
+            </select></label>
+          </div>
+        </div>
+        <button type="submit">Send to Study tutor</button>
+      </fieldset>
+      <button type="button" id="study-ai-stop" class="planner-button" hidden>Stop</button>
+    </form>
+    <p id="study-ai-status" class="cgpa-hint" role="status"></p>
+    <div id="study-ai-result"></div>
+  </details>
 </section>
 
 <section id="view-settings" class="view" aria-labelledby="settings-heading">
@@ -1225,7 +3206,7 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
   <div class="settings-grid">
     <section class="card" aria-labelledby="backup-heading">
       <h3 id="backup-heading">Backups</h3>
-      <p class="cgpa-hint" id="backup-hint">Save your planner and study data to a JSON file, or restore an existing backup.</p>
+      <p class="cgpa-hint" id="backup-hint">Save your planner and Study data (progress, notes, lessons, knowledge map, flashcards, tutor settings) to a JSON file, or restore one. Tutor API keys are never included.</p>
       <div class="planner-actions">
         <button type="button" id="export-btn" class="planner-button">Export JSON</button>
         <button type="button" id="import-btn" class="planner-button">Import JSON</button>
@@ -1241,35 +3222,51 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
       </div>
       <p id="assistant-local-status" class="cgpa-hint" role="status"></p>
     </section>
-    <section class="card" id="section-card" aria-labelledby="section-heading">
-      <h3 id="section-heading">Section updates</h3>
-      <p class="cgpa-hint" id="section-hint">Join your section to see extra classes, CTs and assignments your CR posts. Joining a section only shares your join code with the section service.</p>
-      <form id="section-join-form" class="planner-actions">
-        <label><span>Join code</span><input id="section-code" autocomplete="off" spellcheck="false" maxlength="40" placeholder="e.g. ABCD-EF23" required></label>
-        <label><span>Lab subgroup</span><input id="section-subgroup" autocomplete="off" maxlength="5" placeholder="e.g. C2-24" title="Your lab subgroup and batch, like C2-24 for C2 of the 24 batch"></label>
-        <button type="submit" class="planner-button">Join</button>
-      </form>
-      <div id="section-joined" hidden>
-        <p>Joined <strong id="section-joined-name"></strong></p>
-        <p id="section-routine-note" class="cgpa-hint" hidden></p>
-        <div class="planner-actions">
-          <button type="button" id="section-refresh" class="planner-button">Check now</button>
-          <button type="button" id="section-leave" class="planner-button">Leave section</button>
-        </div>
-      </div>
-      <p id="section-status" class="cgpa-hint" role="status"></p>
-    </section>
   </div>
+  <section class="card" id="cal-google-card" aria-labelledby="cal-google-heading" hidden>
+    <h3 id="cal-google-heading">Google Calendar</h3>
+    <p class="cgpa-hint">Add this semester’s routine, assessments and deadlines to your primary Google Calendar.</p>
+    <button type="button" id="cal-google-import" disabled>Add to Google Calendar</button>
+    <p class="cgpa-hint" id="cal-google-status" role="status"></p>
+  </section>
   <h3 class="settings-subheading">AI tutor for Study</h3>
   <p id="learn-settings-status" class="cgpa-hint" role="status"></p>
   <div id="learn-settings"></div>
 </section>
+
+<dialog id="update-dialog" class="planner-dialog" aria-labelledby="update-heading">
+  <form method="dialog">
+    <h3 id="update-heading">Update available</h3>
+    <p id="update-notes" class="update-notes"></p>
+    <progress id="update-progress" class="update-progress" hidden></progress>
+    <output id="update-status" aria-live="polite"></output>
+    <div class="planner-actions">
+      <button type="button" id="update-install">Update now</button>
+      <button type="button" id="update-later" class="planner-button">Later</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="command-palette-dialog" class="planner-dialog cmd-palette-dialog" aria-labelledby="cmd-palette-title">
+  <div class="cmd-palette-head">
+    <h2 id="cmd-palette-title" class="cmd-palette-heading">Quick jump</h2>
+    <button type="button" id="cmd-palette-close" class="planner-button">Close</button>
+  </div>
+  <label class="cmd-palette-search-label">
+    <span>Search views, tools, courses, notebooks, projects, papers, and flashcard decks</span>
+    <input id="cmd-palette-input" type="search" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Type a view, tool, course code, note, project, paper, or deck" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="cmd-palette-results">
+  </label>
+  <p id="cmd-palette-status" class="cgpa-hint" role="status"></p>
+  <ul id="cmd-palette-results" class="cmd-palette-results" role="listbox" aria-label="Search results"></ul>
+</dialog>
+
 
 </main>
 
 <script src="scripts/bsd-store.js"></script>
 <script src="scripts/handbooks-manifest.js"></script>
 <script src="scripts/planner-tools.js"></script>
+<script src="scripts/planner-dashboard.js"></script>
 <script src="scripts/sessional.js"></script>
 <script src="scripts/tuitions.js"></script>
 <script src="scripts/routine-scan.js"></script>
@@ -1279,21 +3276,56 @@ form button[type=submit]:focus-visible{outline:2px solid #dc2626;outline-offset:
 <script src="scripts/ai-setup.js"></script>
 <script src="scripts/study-draw.js"></script>
 <script src="scripts/handbook-files.js"></script>
+<script src="scripts/handbook-reader.js"></script>
 <script src="scripts/study.js"></script>
 <script src="scripts/learn-store.js"></script>
 <script src="scripts/learn.js"></script>
 <script src="scripts/learn-knowledge.js"></script>
+<script src="scripts/notebooks.js"></script>
+<script src="scripts/projects.js"></script>
+<script src="scripts/career-research.js"></script>
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="vendor/katex/katex.min.js"></script>
 <script src="vendor/katex/contrib/auto-render.min.js"></script>
 <script src="scripts/term-finals.js"></script>
 <script src="scripts/term-final-practice.js"></script>
+<script src="scripts/exam-prep.js"></script>
+<script src="scripts/revision-cards.js"></script>
+<script src="scripts/academics.js"></script>
+<script src="scripts/academic-library.js"></script>
+<script src="scripts/engineering-tools.js"></script>
+<script src="scripts/math-tools.js"></script>
+<script src="scripts/control-tools.js"></script>
+<script src="scripts/digital-tools.js"></script>
+<script src="scripts/power-tools.js"></script>
+<script src="scripts/comm-tools.js"></script>
+<script src="scripts/field-tools.js"></script>
+<script src="scripts/signal-tools.js"></script>
+<script src="scripts/utility-tools.js"></script>
+<script src="scripts/planner-plots.js"></script>
+<script src="scripts/ct-archive.js"></script>
+<script src="scripts/command-palette.js"></script>
+<script src="scripts/calendar-sync.js"></script>
+<script src="scripts/google-calendar-import.js"></script>
+<script src="scripts/engineering-picker.js"></script>
+<script src="scripts/engineering-ui.js"></script>
+<script src="scripts/schematic-model.js"></script>
+<script src="scripts/circuit-probe.js"></script>
+<script src="scripts/spice-engine.js"></script>
+<script src="scripts/schematic-editor.js"></script>
+<script src="scripts/laboratory.js"></script>
+<script src="scripts/lab-sheets.js"></script>
+<script src="scripts/programming-labs.js"></script>
+<script src="scripts/numlab.js"></script>
+<script src="scripts/cpp.js"></script>
 <script src="scripts/planner-actions.js"></script>
 <script src="scripts/assistant-nlu.js"></script>
 <script src="scripts/assistant.js"></script>
-<script src="scripts/section-feed.js"></script>
+<script src="scripts/study-ai.js"></script>
 <script src="scripts/planner-motion.js"></script>
 <script src="scripts/welcome-tour.js"></script>
 <script src="scripts/account-sync.js"></script>
+<script src="scripts/books.js"></script>
+<script src="scripts/academic-drive.js"></script>
 </body>
 </html>

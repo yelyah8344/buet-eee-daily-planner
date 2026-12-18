@@ -94,10 +94,10 @@ test("a failed save keeps the data pending", async () => {
 
 test("sync replacement saves a single desktop snapshot and mirrors deletions", async () => {
   const { S, ls, saves } = store({
-    bootData: { status: "ok", rev: 5, data: { bsd_old: "remove", bsd_section_v1: "local" } },
+    bootData: { status: "ok", rev: 5, data: { bsd_old: "remove", bsd_device_only: "local" } },
   });
-  await S.replaceSnapshot({ bsd_new: "remote", bsd_section_v1: "ignored" }, new Set(["bsd_section_v1"]));
-  assert.deepEqual(saves.map(x => [x.rev, x.data]), [[6, { bsd_section_v1: "local", bsd_new: "remote" }]]);
+  await S.replaceSnapshot({ bsd_new: "remote", bsd_device_only: "ignored" }, new Set(["bsd_device_only"]));
+  assert.deepEqual(saves.map(x => [x.rev, x.data]), [[6, { bsd_device_only: "local", bsd_new: "remote" }]]);
   assert.equal(ls.getItem("bsd_old"), null);
   assert.equal(ls.getItem("bsd_store_rev"), "6");
   assert.equal(S.status().pending, false);

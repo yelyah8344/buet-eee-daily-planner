@@ -93,8 +93,8 @@ pub fn study_reading_list(window: WebviewWindow, root: String, course: String) -
     Ok(reading_files(&reading_dir(&root, &course)?))
 }
 
-/// The course handbook's bytes, for the Study tutor's section text (every term; no handbook
-/// PDFs ship with the app). Read from the user's study folder, never copied.
+/// The course handbook's bytes, for the Study tutor's section text.
+/// Reads a custom copy from the user's study folder. Bundled handbooks are served as app assets.
 #[tauri::command]
 pub fn study_handbook(window: WebviewWindow, root: String, course: String) -> Result<tauri::ipc::Response, String> {
     main_window(&window)?;

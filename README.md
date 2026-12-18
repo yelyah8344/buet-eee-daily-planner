@@ -44,7 +44,7 @@ Inspired by [LearnHarness](https://github.com/amosblomqvist/learnharness) by Amo
 
 ## Accounts and encrypted sync
 
-In **Settings → Account and sync**, sign in with your BUET EEE email and the code sent to your inbox. Set a sync passphrase on your first device, then use that passphrase on a second device to open the same planner. If both devices have edits, choose which copy to keep. Export a JSON backup before switching copies when you need to keep both.
+In **Settings → Account and sync**, enter your BUET EEE email and select **Get code in browser**. Complete the human check if shown, request the eight-digit code, then enter it back in the Windows app. Set a sync passphrase on your first device and use it on your other devices. If two devices have edits, choose which copy to keep. Export a JSON backup before switching copies when you need both.
 
 ![Account sign-in in the Windows app](docs/demos/account-sync.png)
 

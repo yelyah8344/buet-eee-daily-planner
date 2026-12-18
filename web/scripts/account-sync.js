@@ -279,7 +279,10 @@
   const DIGITS = 8;
   let config = null, human = null;
   async function serverConfig() {
-    if (!config) config = await api("GET", "/config").catch(() => ({}));
+    if (!config) config = api("GET", "/config").catch(error => {
+      config = null;
+      throw error;
+    });
     return config;
   }
   function loadTurnstile() {
@@ -313,17 +316,18 @@
   async function sendCode(email) {
     email = email.trim().toLowerCase();
     if (!/^[a-z0-9._%+-]+@eee\.buet\.ac\.bd$/.test(email)) throw new Error("Use your BUET EEE email, like id@eee.buet.ac.bd.");
+    lastEmail = email;
     if (desktop && (await serverConfig()).turnstileSiteKey) {
       await desktop("learn_open_link", { link: "send-code" });
       pendingEmail = email;
-      setMessage("Your browser opened the planner website. Send the code to " + email + " there (it asks you to tick an \"I'm human\" box), then type the code here.");
+      setMessage("Complete the human check in your browser if prompted. Send a code to " + email + " there, then enter the code here.");
       return;
     }
     if (human && !human.token) throw new Error("Tick the \"I'm human\" box first.");
     try { await api("POST", "/auth/start", human ? { email, turnstile: human.token } : { email }); }
     finally { human?.reset(); }
     pendingEmail = email;
-    setMessage("Code sent to " + email + ". Check Inbox and Junk." + (handoff ? " Type it in the Windows app, or here to sign in on this browser." : ""));
+    setMessage("Code sent to " + email + ". Check Inbox and Junk." + (handoff ? " Type it in the Windows app." : ""));
   }
   // The Windows app opens the site at #send-code: go straight to this card.
   const handoff = !desktop && location.hash === "#send-code";
@@ -447,7 +451,7 @@
   function refresh() {
     if (!card) return;
     if (viewOf() !== shown) return render();
-    if (acct && key) card.querySelector("#sync-hint").textContent = readyHint();
+    if (acct && key && !handoff) card.querySelector("#sync-hint").textContent = readyHint();
     card.querySelector("#sync-status").textContent = message;
     hints();
   }
@@ -460,22 +464,32 @@
     const body = card.querySelector("#sync-body");
     body.replaceChildren();
     const hint = card.querySelector("#sync-hint");
-    if (!acct) {
-      hint.textContent = "Sign in with your BUET EEE email to sync your planner across devices. It is encrypted with a passphrase only you know, so nobody else, not even the planner's server, can read it.";
+    if (!acct || handoff) {
+      hint.textContent = handoff ? "Send a sign-in code for the Windows app with your BUET EEE email."
+        : "Sign in with your BUET EEE email to sync your planner across devices. It is encrypted with a passphrase only you know, so nobody else, not even the planner's server, can read it.";
       if (!pendingEmail) {
         const email = h("input", { type: "email", autocomplete: "email", placeholder: "id@eee.buet.ac.bd", required: true, spellcheck: false, value: lastEmail });
         const check = h("div", { class: "sync-human" });
-        body.append(form(run(() => sendCode(email.value)), field("BUET EEE email", email), check, h("button", { type: "submit", class: "planner-button", textContent: "Send code" })));
-        humanCheck(check).catch(err => setMessage(err.message));
+        const send = h("button", { type: "submit", class: "planner-button", textContent: "Send code" });
+        body.append(form(run(() => sendCode(email.value)), field("BUET EEE email", email), check, send));
+        if (desktop) {
+          serverConfig().then(cfg => {
+            if (cfg.turnstileSiteKey) send.textContent = "Get code in browser";
+          }).catch(() => {});
+        } else {
+          humanCheck(check).catch(err => setMessage(err.message));
+        }
       } else {
         const code = h("input", { inputMode: "numeric", autocomplete: "one-time-code", pattern: "\\d{" + DIGITS + "}", maxLength: DIGITS, required: true, placeholder: "e.g. 12345678" });
-        body.append(form(run(() => verify(code.value)), field(DIGITS + "-digit code", code), h("button", { type: "submit", class: "planner-button", textContent: "Sign in" })),
-          h("div", { class: "planner-actions" }, btn("Send a new code", run(async () => {
+        if (!acct) {
+          body.append(form(run(() => verify(code.value)), field(DIGITS + "-digit code", code), h("button", { type: "submit", class: "planner-button", textContent: "Sign in" })));
+          setTimeout(() => code.focus(), 0);
+        }
+        body.append(h("div", { class: "planner-actions" }, btn("Send a new code", run(async () => {
           // With the human check on (website), a new code needs a fresh tick: back to the form.
           if (!desktop && (await serverConfig()).turnstileSiteKey) { lastEmail = pendingEmail; pendingEmail = ""; render(); return; }
           await sendCode(pendingEmail);
-        })), btn("Use another email", () => { pendingEmail = ""; setMessage(""); render(); })));
-        setTimeout(() => code.focus(), 0);
+        })), btn("Use another email", () => { lastEmail = pendingEmail = ""; setMessage(""); render(); })));
       }
     } else if (!key) {
       hint.textContent = "Signed in as " + acct.email + ".";

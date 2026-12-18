@@ -69,6 +69,7 @@ fn main() {
     println!("cargo:rerun-if-changed={}", ngspice_copying.display());
     println!("cargo:rerun-if-changed={}", root.join("package-lock.json").display());
 
+    println!("cargo:rerun-if-changed=icons");
     tauri_build::build();
 }
 

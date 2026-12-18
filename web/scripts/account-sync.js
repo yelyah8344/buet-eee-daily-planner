@@ -180,9 +180,27 @@
       return response.json();
     },
     async fetchBooks({ bookKey, signal } = {}) {
-      if (!window.PLANNER_WEB || !acct?.token) return null;
-      const path = bookKey === undefined ? "/books" : "/books/file?" + new URLSearchParams({ key: bookKey });
-      return accountFetch(path, acct.token, signal);
+      const token = acct?.token;
+      if (!token || signal?.aborted) return null;
+      const active = () => acct?.token === token && !signal?.aborted;
+      if (!desktop) {
+        const path = bookKey === undefined ? "/books" : "/books/file?" + new URLSearchParams({ key: bookKey });
+        const response = await accountFetch(path, token, signal);
+        return active() ? response : null;
+      }
+      if (bookKey === undefined) {
+        const { status, data } = await desktop("planner_account_request", { method: "GET", path: "/books", token });
+        if (!active()) return null;
+        return status === 200 ? Response.json(data) : new Response(null, { status });
+      }
+      try {
+        const bytes = await desktop("planner_course_book", { bookKey, token });
+        return active() ? new Response(bytes, { headers: { "content-type": "application/pdf" } }) : null;
+      } catch (error) {
+        if (!active()) return null;
+        if ([401, 403, 429].includes(error?.status)) return new Response(null, { status: error.status });
+        throw error;
+      }
     },
     async fetchDriveFolders({ signal } = {}) {
       const token = acct?.token;

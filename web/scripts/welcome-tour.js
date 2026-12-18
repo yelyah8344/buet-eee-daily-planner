@@ -302,7 +302,7 @@
     if (item.kind === "splash") {
       html = `
         <div class="wt-glow" aria-hidden="true"></div>
-        <img src="assets/buet-logo.png" alt="" class="wt-logo">
+        <svg class="wt-logo" viewBox="0 0 748.7 196" aria-hidden="true"><use href="assets/buet-eee-logo.svg#logo"/></svg>
         <p class="wt-kicker">BUET EEE</p>
         <h2 id="wt-title">Welcome to<br>BUET EEE Workspace</h2>
         <p class="wt-lead">Need help on any page? Press the <b>Guide</b> button in the bottom corner. It shows you what to do, and where.</p>

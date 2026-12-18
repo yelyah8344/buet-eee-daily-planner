@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  if (!window.PLANNER_WEB || !window.PlannerAccount) return;
+  if (!window.PlannerAccount) return;
 
   const $ = id => document.getElementById(id);
   const panel = $("course-books");

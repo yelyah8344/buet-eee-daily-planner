@@ -65,6 +65,7 @@
   --glass-radius: var(--r-card);
 }
 :root:root[data-theme=dark] {
+  --logo-red: #e0484b;
   --c-bg: #2f2826;
   --c-surface: #3b3330;
   --c-inner: #2f2826;
@@ -138,7 +139,12 @@
   box-shadow: none; overflow: visible; color: var(--c-ink);
 }
 :root:root header::after { display: none; }
-:root:root .buet-logo { width: 52px; height: 52px; padding: 4px; background: #fff; box-shadow: none; }
+:root:root .buet-lockup { height: 46px; width: auto; color: var(--c-ink); background: none; box-shadow: none; }
+:root:root .buet-logo { width: 52px; height: 52px; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+@media (max-width: 760px) {
+  :root:root .buet-lockup { display: none; }
+  :root:root .buet-logo { display: block; }
+}
 :root:root header h1 { font: 400 1.5rem/1.1 var(--font-display); letter-spacing: 0; color: var(--c-ink); }
 :root:root .header-subtitle { font-size: .82rem; text-transform: none; letter-spacing: 0; opacity: 1; color: var(--c-muted); font-weight: 400; }
 :root:root .header-title-wrap { gap: 3px; }
@@ -438,7 +444,7 @@
   background: radial-gradient(closest-side, oklch(.52 .18 25 / .22), transparent 70%);
 }
 :root:root .wt-card > :not(.wt-glow) { position: relative; }
-:root:root .wt-logo { width: 84px; height: 84px; padding: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px var(--c-inner); animation: wt-float 4s ease-in-out infinite; }
+:root:root .wt-logo { display: block; width: min(320px, 100%); height: auto; aspect-ratio: 748.7 / 196; color: var(--c-ink); background: none; box-shadow: none; animation: wt-float 4s ease-in-out infinite; }
 :root:root .wt-kicker { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--c-link); }
 :root:root .wt-card .wt-kicker { margin-top: 18px; }
 :root:root .wt-card h2 { font: 400 2.3rem/1.08 var(--font-display); margin: 8px 0 12px; color: var(--c-ink); }

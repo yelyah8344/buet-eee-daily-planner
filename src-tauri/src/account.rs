@@ -31,7 +31,7 @@ pub async fn planner_account_request(
 ) -> Result<Value, String> {
     let verb = match (method.as_str(), path.as_str()) {
         ("POST", "/auth/start" | "/auth/verify" | "/auth/logout" | "/auth/logout-all") => Method::POST,
-        ("GET", "/me" | "/vault" | "/config" | "/drive-folders" | "/lab-sheets") => Method::GET,
+        ("GET", "/me" | "/vault" | "/config" | "/drive-folders" | "/lab-sheets" | "/books") => Method::GET,
         ("PUT", "/vault") => Method::PUT,
         ("DELETE", "/vault" | "/account") => Method::DELETE,
         _ => return Err("Unsupported planner account operation.".into()),
@@ -81,5 +81,29 @@ pub async fn planner_lab_sheet(file: String, token: String) -> Result<tauri::ipc
         bytes.extend_from_slice(&chunk);
     }
     if !bytes.starts_with(b"%PDF-") { return Err("The lab sheet is unreadable.".into()); }
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[tauri::command]
+pub async fn planner_course_book(book_key: String, token: String) -> Result<tauri::ipc::Response, Value> {
+    const MAX_BOOK: usize = 128 * 1024 * 1024;
+    if !valid_token(&token) || book_key.is_empty() || book_key.len() > 1024 {
+        return Err(json!({ "status": 400 }));
+    }
+
+    let mut url = reqwest::Url::parse(&format!("{ACCOUNT_API}/books/file")).expect("fixed book URL");
+    url.query_pairs_mut().append_pair("key", &book_key);
+    let unavailable = || json!({ "status": 502 });
+    let mut response = account_client().map_err(|_| unavailable())?
+        .get(url).bearer_auth(token).send().await.map_err(|_| unavailable())?;
+    if !response.status().is_success() {
+        return Err(json!({ "status": response.status().as_u16() }));
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| unavailable())? {
+        if bytes.len() + chunk.len() > MAX_BOOK { return Err(json!({ "status": 413 })); }
+        bytes.extend_from_slice(&chunk);
+    }
+    if !bytes.starts_with(b"%PDF-") { return Err(unavailable()); }
     Ok(tauri::ipc::Response::new(bytes))
 }

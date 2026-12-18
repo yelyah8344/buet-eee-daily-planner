@@ -1,5 +1,7 @@
 # BUET EEE Workspace
 
+A student-made project for BUET EEE students, independent of BUET and the EEE department.
+
 **Windows x64 · 1.2**
 
 **Current course support is limited to L1-T1 through L2-T2.**
@@ -53,6 +55,7 @@ In **Study**, use **Add handbook PDFs** to choose a file named by course, such a
 ## Engineering, laboratory, and programming
 
 - **Engineering Tools** includes the Circuit Lab, SPICE simulation, plots, and calculators for signals, control, digital logic, power, and communications.
+- **Academics** lists course Books when the Workspace authorizes your signed-in BUET EEE account. PDFs open in the app over the internet.
 - **Laboratory** includes tools for experimental data analysis and reports. Sign in with your BUET EEE account to open or download lab sheets. The installer includes the full theory handbooks for offline reading.
 - **Programming → Numeric Lab** runs numerical scripts and generates plots locally. The C/C++ Lab opens separately in your browser.
 - **Academics** brings together Study, past-question analytics, and course materials. Sign in with your BUET EEE account to see the term Drive folders.

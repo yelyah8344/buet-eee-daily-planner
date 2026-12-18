@@ -4,7 +4,7 @@
 
 **Current course support is limited to L1-T1 through L2-T2.**
 
-[Download the Windows installer](https://github.com/yelyah8344/buet-eee-workspace/releases/download/v1.2/BUET-EEE-Workspace-1.2-BUET-login-x64-setup.exe)
+[Download the Windows installer](https://github.com/yelyah8344/buet-eee-workspace/releases/latest/download/BUET-EEE-Workspace-1.2-x64-setup.exe)
 
 Run the downloaded setup file, then open **BUET EEE Workspace** from the Start menu. The installer is unsigned.
 

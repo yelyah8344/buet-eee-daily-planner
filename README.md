@@ -12,6 +12,8 @@ Run the downloaded setup file, then open **BUET EEE Workspace** from the Start m
 
 ## What the app does
 
+In Windows, use Ctrl++ or Ctrl+- to zoom the app, Ctrl+0 to reset, or hold Ctrl while scrolling. The PDF reader has its own zoom buttons.
+
 Plan classes, assessments, marks, attendance, tuitions, and results. New profiles open at **L-1 T-1**, and the app remembers your semester when you switch.
 
 ![Today dashboard with the semester picker, appearance dropdown and planner navigation](docs/demos/today.png)

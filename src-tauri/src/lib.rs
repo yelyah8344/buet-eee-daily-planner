@@ -334,6 +334,7 @@ pub fn run() {
             .initialization_script(storage::boot_script(app.handle()))
             .title("BUET EEE Workspace")
             .inner_size(1200.0, 800.0)
+            .zoom_hotkeys_enabled(cfg!(windows))
             .resizable(true)
             .on_navigation(|url| {
                 let scheme = url.scheme();

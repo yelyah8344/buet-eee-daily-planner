@@ -428,8 +428,6 @@ pub fn learn_open_link(window: WebviewWindow, link: String) -> Result<(), String
     let url = match link.as_str() {
         "gemini-key" => "https://aistudio.google.com/apikey",
         "ollama" => "https://ollama.com/",
-        // Sign-in codes are sent from the website when it asks for the "I'm human" check.
-        "send-code" => "https://workspace.bueteee.workers.dev/#send-code",
         "programming" => "https://workspace.bueteee.workers.dev",
         link if link.starts_with("drive-folder:") => {
             let id = &link["drive-folder:".len()..];

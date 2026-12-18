@@ -3,8 +3,8 @@
 
    - Sign-in: an 8-digit code mailed to <id>@eee.buet.ac.bd (server/planner-accounts).
      If the server turns on Cloudflare Turnstile (GET /api/config gives a site key), the
-     website shows the "I'm human" check before Send code. The Windows app can't show it,
-     so it opens the website (#send-code) to send the code and takes the code back here.
+     website shows the human check before Send code. Windows opens a restricted
+     verification window and takes the emailed code back here.
    - Encryption: the student's sync passphrase -> PBKDF2-SHA256 (600k rounds, random salt)
      -> AES-GCM-256 key, made here and stored only as a non-extractable CryptoKey in this
      browser. The planner data is gzipped and encrypted before it leaves the page; the
@@ -336,9 +336,9 @@
     if (!/^[a-z0-9._%+-]+@eee\.buet\.ac\.bd$/.test(email)) throw new Error("Use your BUET EEE email, like id@eee.buet.ac.bd.");
     lastEmail = email;
     if (desktop && (await serverConfig()).turnstileSiteKey) {
-      await desktop("learn_open_link", { link: "send-code" });
+      await desktop("planner_account_challenge", { email });
       pendingEmail = email;
-      setMessage("Complete the human check in your browser if prompted. Send a code to " + email + " there, then enter the code here.");
+      setMessage("Send the code from the verification window, then enter the emailed code here.");
       return;
     }
     if (human && !human.token) throw new Error("Tick the \"I'm human\" box first.");
@@ -347,7 +347,7 @@
     pendingEmail = email;
     setMessage("Code sent to " + email + ". Check Inbox and Junk." + (handoff ? " Type it in the Windows app." : ""));
   }
-  // The Windows app opens the site at #send-code: go straight to this card.
+  // Keep the #send-code page for older Windows builds.
   const handoff = !desktop && location.hash === "#send-code";
 
   async function verify(code) {
@@ -492,7 +492,7 @@
         body.append(form(run(() => sendCode(email.value)), field("BUET EEE email", email), check, send));
         if (desktop) {
           serverConfig().then(cfg => {
-            if (cfg.turnstileSiteKey) send.textContent = "Get code in browser";
+            if (cfg.turnstileSiteKey) send.textContent = "Verify and send code";
           }).catch(() => {});
         } else {
           humanCheck(check).catch(err => setMessage(err.message));

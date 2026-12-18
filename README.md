@@ -46,7 +46,7 @@ Inspired by [LearnHarness](https://github.com/amosblomqvist/learnharness) by Amo
 
 ## Accounts and encrypted sync
 
-In **Settings → Account and sync**, enter your BUET EEE email and select **Get code in browser**. Complete the human check if shown, request the eight-digit code, then enter it back in the Windows app. Set a sync passphrase on your first device and use it on your other devices. If two devices have edits, choose which copy to keep. Export a JSON backup before switching copies when you need both.
+In **Settings → Account and sync**, enter your BUET EEE email and select **Verify and send code**. Complete the human check in the Workspace verification window, send the code and enter the eight digits in the main window. Set a sync passphrase on your first device and use it on your other devices. If two devices have edits, choose which copy to keep. Export a JSON backup before switching copies when you need both.
 
 ![Account sign-in in the Windows app](docs/demos/account-sync.png)
 

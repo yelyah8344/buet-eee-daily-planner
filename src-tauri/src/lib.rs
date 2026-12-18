@@ -297,13 +297,19 @@ pub fn run() {
     install_tls_provider();
     let builder = tauri::Builder::default();
     #[cfg(windows)]
-    let builder = builder.invoke_handler(
-        tauri::generate_handler![ocr_routine_images, show_planner_reminder, storage::storage_save, account::planner_account_request, account::planner_lab_sheet, account::planner_course_book,
+    let planner_commands: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![ocr_routine_images, show_planner_reminder, storage::storage_save, account::planner_account_request, account::planner_account_challenge, account::planner_lab_sheet, account::planner_course_book,
         assistant::assistant_status, assistant::assistant_open_setup, assistant::assistant_ask,
         assistant::ollama_state, assistant::ollama_start, assistant::ollama_pull,
         learn::learn_chat, learn::learn_models, learn::learn_cancel, learn::learn_keys_status, learn::learn_key_set, learn::learn_cli_setup, learn::learn_open_link,
-        study::study_reading_list, study::study_open_reading, study::study_handbook],
-    );
+        study::study_reading_list, study::study_open_reading, study::study_handbook];
+    #[cfg(windows)]
+    let builder = builder.invoke_handler(move |invoke: tauri::ipc::Invoke<tauri::Wry>| {
+        if invoke.message.webview().label() != "main" {
+            invoke.resolver.reject("Planner commands are available only in the main window.");
+            return true;
+        }
+        planner_commands(invoke)
+    });
     #[cfg(not(windows))]
     let builder = builder.invoke_handler(tauri::generate_handler![ocr_routine_images, show_planner_reminder, storage::storage_save]);
     builder

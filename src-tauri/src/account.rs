@@ -107,3 +107,60 @@ pub async fn planner_course_book(book_key: String, token: String) -> Result<taur
     if !bytes.starts_with(b"%PDF-") { return Err(unavailable()); }
     Ok(tauri::ipc::Response::new(bytes))
 }
+
+const SIGN_IN_WINDOW: &str = "account-challenge";
+const SIGN_IN_PAGE: &str = "https://workspace.bueteee.workers.dev/desktop-sign-in";
+
+fn is_sign_in_page(url: &reqwest::Url) -> bool {
+    url.scheme() == "https"
+        && url.host_str() == Some("workspace.bueteee.workers.dev")
+        && url.port().is_none()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.path() == "/desktop-sign-in"
+        && matches!(url.query(), None | Some("sent=1"))
+}
+
+#[tauri::command]
+pub async fn planner_account_challenge(window: tauri::WebviewWindow, email: String) -> Result<(), String> {
+    use tauri::Manager;
+    let invalid_email = || "Use your BUET EEE email address.".to_owned();
+    let local = email.strip_suffix("@eee.buet.ac.bd").ok_or_else(invalid_email)?;
+    if !(1..=64).contains(&local.len()) || !local.bytes().all(|b|
+        b.is_ascii_lowercase() || b.is_ascii_digit() || b"._%+-".contains(&b)) {
+        return Err(invalid_email());
+    }
+
+    let mut url = reqwest::Url::parse(SIGN_IN_PAGE).expect("fixed sign-in page");
+    url.query_pairs_mut().append_pair("email", &email);
+    let fragment = url.query().expect("email parameter").to_owned();
+    url.set_query(None);
+    url.set_fragment(Some(&fragment));
+    let failed = |_: tauri::Error| "Could not open the sign-in verification window.".to_owned();
+    if let Some(challenge) = window.app_handle().get_webview_window(SIGN_IN_WINDOW) {
+        if challenge.url().map_err(failed)? != url {
+            challenge.navigate(url).map_err(failed)?;
+        }
+        return challenge.set_focus().map_err(failed);
+    }
+
+    tauri::WebviewWindowBuilder::new(window.app_handle(), SIGN_IN_WINDOW, tauri::WebviewUrl::External(url))
+        .title("BUET EEE Workspace sign-in")
+        .owner(&window).map_err(failed)?
+        .inner_size(460.0, 480.0)
+        .min_inner_size(340.0, 400.0)
+        .skip_taskbar(true)
+        .incognito(true)
+        .on_navigation(is_sign_in_page)
+        .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
+        .on_download(|_, _| false)
+        .on_page_load(|challenge, page| {
+            if page.event() == tauri::webview::PageLoadEvent::Finished
+                && is_sign_in_page(page.url()) && page.url().query() == Some("sent=1")
+            {
+                tauri::async_runtime::spawn(async move { let _ = challenge.close(); });
+            }
+        })
+        .build().map_err(failed)?;
+    Ok(())
+}
